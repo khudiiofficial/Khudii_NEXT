@@ -46,6 +46,7 @@ yarn-error.log*
 *.php
 *.cjs
 *.md
+*.sql
 
 # ==========================================
 # Temporary and Scratch Folders
