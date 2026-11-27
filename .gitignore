@@ -1,45 +1,94 @@
-# dependencies
-/node_modules
- 
-# next.js
+# ==========================================
+# Dependencies
+# ==========================================
+/node_modules/
+
+# ==========================================
+# Next.js
+# ==========================================
 /.next/
 /out/
-/.cursor/*
- 
-# production
-/build
- 
-# misc
-.DS_Store
-*.pem
-*.rar
-*.zip
-*.html
-*.php
-/temp
-/temp_html
-public/uploads/
- 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
- 
-# Ignore all environment files
+/build/
+next-env.d.ts
+*.tsbuildinfo
+
+# ==========================================
+# IDE and Editor
+# ==========================================
+/.cursor/
+
+# ==========================================
+# Environment and Sensitive Files
+# ==========================================
 .env
 .env.*
 *.env
 *.env.*
 env.local
 env.production
+*.pem
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-/scratch
-scratch/*
-# Scratch and audit scripts
+# ==========================================
+# Debug and Log Files
+# ==========================================
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ==========================================
+# Miscellaneous Files
+# ==========================================
+.DS_Store
+*.rar
+*.zip
+*.html
+*.php
+*.cjs
+*.md
+
+# ==========================================
+# Temporary and Scratch Folders
+# ==========================================
+/temp/
+/temp_html/
+/scratch/
+
+# ==========================================
+# Uploaded Media
+# ==========================================
+/public/uploads/
+
+# ==========================================
+# Database and Migrations
+# ==========================================
+/database/
+/migrations/
+/khudii_admin_upgrade.sql
+
+# ==========================================
+# Drizzle ORM
+# ==========================================
+/drizzle/*
+!/drizzle/0003_hotel_directory.sql
+!/drizzle/0004_hotels_cms_page.sql
+
+# ==========================================
+# Documentation and Reports
+# ==========================================
+/docs/
+/delivery/
+/audit_csvs/
+
+# ==========================================
+# Scripts and Tests
+# ==========================================
+/scripts/
+/tests/
+
+# ==========================================
+# Temporary Development Scripts
+# ==========================================
 gather.ps1
 gather.sh
 find_admin_sections.js
@@ -49,7 +98,6 @@ fix-admin-styles.js
 test-db.ts
 test-save.ts
 fix.ts
-fix-db.js
 check.ts
 temp_errors.md
 test-db.js
@@ -59,28 +107,8 @@ check_pages.ts
 create_table.ts
 test_fetch.ts
 test_insert.ts
-/drizzle
-/drizzle/meta
 temp-fetch.js
 temp-fetch.ts
 test-insert.ts
-drizzle/meta/_journal.json
-!/drizzle/
-/drizzle/*
-!/drizzle/0003_hotel_directory.sql
-!/drizzle/0004_hotels_cms_page.sql
 fix.js
 alter_table.mjs
-*.cjs
-docs/performance
-env.local
-/scripts
-env.local
-/delivery
-/database/
-*.md
-/docs/*
-/migrations/*
-/scripts/
-/tests
-/audit_csvs
