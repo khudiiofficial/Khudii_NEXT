@@ -318,7 +318,7 @@ export default function OrganizationManagement() {
                           src={org.introductory_image_path}
                           alt=""
                           loading="lazy"
-                          className="h-14 w-16 shrink-0 rounded-xl object-cover border border-slate-200"
+                          className="aspect-16/9 w-20 shrink-0 rounded-xl object-contain border border-slate-200"
                         />
                       ) : (
                         <span className="grid h-14 w-16 shrink-0 place-items-center rounded-xl bg-slate-100 border border-slate-200">
