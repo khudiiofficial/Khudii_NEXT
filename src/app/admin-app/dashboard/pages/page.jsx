@@ -271,7 +271,7 @@ export default function PagesListPage() {
         <div>
           <div className="flex items-center gap-2">
             <Layers className="w-6 h-6 text-[#02236E]" />
-            <h1 className="text-2xl md:text-3xl font-bold text-[#02236E] m-0">Pages Management</h1>
+            <h1 className="text-2xl md:text-3xl font-semibold text-[#02236E] m-0">Pages Management</h1>
           </div>
           <p className="text-xs md:text-sm text-slate-500 mt-1 mb-0">
             Manage live website pages, titles, slugs, visual section builder, SEO and drag reordering.

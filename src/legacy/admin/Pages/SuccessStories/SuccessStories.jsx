@@ -195,7 +195,7 @@ const SuccessStories = () => {
         <div>
           <div className="flex items-center gap-2">
             <HandHeart className="w-6 h-6 text-[#02236E]" />
-            <h1 className="text-2xl md:text-3xl font-bold text-[#02236E] m-0">
+            <h1 className="text-2xl md:text-3xl font-semibold text-[#02236E] m-0">
               Success Stories Management
             </h1>
           </div>

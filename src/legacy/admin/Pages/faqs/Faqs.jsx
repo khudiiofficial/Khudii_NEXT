@@ -286,7 +286,7 @@ export default function FAQManager() {
         <div>
           <div className="flex items-center gap-2">
             <CircleHelp className="w-6 h-6 text-[#02236E]" />
-            <h1 className="text-2xl md:text-3xl font-bold text-[#02236E] m-0">FAQ Management</h1>
+            <h1 className="text-2xl md:text-3xl font-semibold text-[#02236E] m-0">FAQ Management</h1>
           </div>
           <p className="text-xs md:text-sm text-slate-500 mt-1 mb-0">
             Create, edit, organize and publish frequently asked questions for public pages.

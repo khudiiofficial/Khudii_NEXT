@@ -1050,6 +1050,7 @@ export default function EditOrganizationPage() {
   const [availableCategories, setcat] = useState([]);
   const [existingIntroImage, setExistingIntroImage] = useState("");
   const [existingPartnerImage, setExistingPartnerImage] = useState("");
+  const [imageOptimizationProgress, setImageOptimizationProgress] = useState(null);
 
   useEffect(() => {
     const func = async () => {
@@ -1481,54 +1482,74 @@ export default function EditOrganizationPage() {
   };
 
   // Multiple images upload
-  const handleImagesChange = (e) => {
-    const files = Array.from(e.target.files);
-    
-    if (form.images_base64.length + files.length > 10) {
+  const handleImagesChange = async (e) => {
+    const input = e.target;
+    const files = Array.from(input.files || []);
+    input.value = "";
+
+    if (files.length === 0) return;
+
+    const validFiles = [];
+    files.forEach((file) => {
+      if (!isSupportedImageFile(file)) {
+        showError("Use PNG, JPG, JPEG, or WebP images only");
+      } else if (file.size > 5 * 1024 * 1024) {
+        showError("Each image must be less than 5MB");
+      } else {
+        validFiles.push(file);
+      }
+    });
+
+    if (validFiles.length === 0) return;
+    if (form.images_base64.length + validFiles.length > 10) {
       showWarning("Maximum 10 images allowed");
       return;
     }
 
-    files.forEach((file) => {
-      if (!isSupportedImageFile(file)) {
-        showError("Use PNG, JPG, JPEG, or WebP images only");
-        return;
+    setImageOptimizationProgress({ completed: 0, total: validFiles.length });
+    const optimizedImages = [];
+    const failures = [];
+
+    try {
+      for (const file of validFiles) {
+        try {
+          optimizedImages.push(await imageFileToDataUrl(file));
+        } catch (error) {
+          failures.push(`${file.name}: ${error.message}`);
+        } finally {
+          setImageOptimizationProgress((progress) => progress
+            ? { ...progress, completed: progress.completed + 1 }
+            : progress);
+        }
       }
 
-      if (file.size > 5 * 1024 * 1024) {
-        showError("Each image must be less than 5MB");
-        return;
-      }
-
-      handleFileToBase64(file, (base64) => {
+      if (optimizedImages.length > 0) {
         setForm((prev) => ({
           ...prev,
-          images_base64: [...prev.images_base64, base64],
+          images_base64: [...prev.images_base64, ...optimizedImages],
         }));
-      });
-    });
+      }
+      if (failures.length > 0) {
+        showError(failures.length === 1
+          ? failures[0]
+          : `${failures[0]} (and ${failures.length - 1} more image(s) failed to optimize)`);
+      }
+    } finally {
+      setImageOptimizationProgress(null);
+    }
   };
 
   // Remove existing image
   const removeExistingImage = async (imagePath) => {
-    const confirmed = await confirmAction({
-      title: "Delete Image?",
-      text: "Are you sure you want to remove this image? This action will delete it from server storage.",
-      confirmButtonText: "Yes, Delete",
-    });
-
-    if (confirmed) {
-      try {
-        await axios.delete(`${APIPath}/api/organizations/${id}/images`, {
-          data: { imagePath },
-          withCredentials: true,
-        });
-        setExistingImages(prev => prev.filter(img => img !== imagePath));
-        showSuccessAlert("Image removed successfully");
-      } catch (err) {
-        console.error("Error removing image:", err);
-        showError("Failed to remove image from server");
-      }
+    try {
+      await axios.delete(`${APIPath}/api/organizations/${id}/images`, {
+        data: { imagePath },
+        withCredentials: true,
+      });
+      setExistingImages(prev => prev.filter(img => img !== imagePath));
+    } catch (err) {
+      console.error("Error removing image:", err);
+      showError("Failed to remove image from server");
     }
   };
 
@@ -1616,6 +1637,7 @@ export default function EditOrganizationPage() {
   // Submit
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (imageOptimizationProgress !== null) return;
     
     if (!validateForm()) {
       showWarning("Please Fix The Validation Errors Before Submitting.");
@@ -1960,9 +1982,36 @@ export default function EditOrganizationPage() {
                   onChange={handleImagesChange}
                   accept={SUPPORTED_IMAGE_ACCEPT}
                   aria-label="Org. Slider Images"
+                  disabled={imageOptimizationProgress !== null}
                   className="block w-full cursor-pointer text-xs text-slate-600"
                 />
-                <p className="mt-1 text-xs text-slate-500">Upload up to 10 additional WebP images.</p>
+                <p className="mt-1 text-xs text-slate-500">Select up to 10 images. They are optimized first and uploaded together when you update the organization.</p>
+                {imageOptimizationProgress && (
+                  <div className="mt-3 rounded-lg bg-slate-50 p-3" role="status" aria-live="polite">
+                    <div className="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-slate-700">
+                      <span className="flex items-center gap-2">
+                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
+                        Optimizing slider images
+                      </span>
+                      <span>{imageOptimizationProgress.completed}/{imageOptimizationProgress.total}</span>
+                    </div>
+                    <div
+                      className="h-2 overflow-hidden rounded-full bg-slate-200"
+                      role="progressbar"
+                      aria-label="Image optimization progress"
+                      aria-valuemin={0}
+                      aria-valuemax={imageOptimizationProgress.total}
+                      aria-valuenow={imageOptimizationProgress.completed}
+                    >
+                      <div
+                        className="h-full rounded-full bg-[#02236E] transition-all"
+                        style={{
+                          width: `${(imageOptimizationProgress.completed / imageOptimizationProgress.total) * 100}%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+                )}
 
                 {(existingImages.length > 0 || form.images_base64.length > 0) && (
                   <div className="mt-3 grid grid-cols-2 gap-2">
@@ -2079,9 +2128,9 @@ export default function EditOrganizationPage() {
             <div className="pt-6 border-t flex gap-4">
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || imageOptimizationProgress !== null}
                 className={`cursor-pointer px-8 py-3 rounded-lg font-semibold text-white transition-colors ${
-                  isSubmitting 
+                  isSubmitting || imageOptimizationProgress !== null
                     ? 'bg-gray-400 cursor-not-allowed' 
                     : 'bg-[#1c5e20] hover:bg-[#247b2a] focus:ring-2 focus:ring-[#247b2a] focus:ring-offset-2'
                 }`}

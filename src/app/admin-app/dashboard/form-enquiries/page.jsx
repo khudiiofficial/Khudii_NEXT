@@ -320,7 +320,7 @@ export default function FormEnquiriesPage() {
               <Inbox size={20} />
             </div>
             <div>
-              <h1 className="text-2xl md:text-3xl font-bold text-[#02236E] m-0">
+              <h1 className="text-2xl md:text-3xl font-semibold text-[#02236E] m-0">
                 All form submissions
               </h1>
               <p className="text-xs md:text-sm text-slate-500 mt-0.5 m-0 font-medium">
