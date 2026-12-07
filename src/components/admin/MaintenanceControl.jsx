@@ -196,7 +196,7 @@ export default function MaintenanceControl() {
               onClick={() => setCoverageOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-bold text-[#02236E] hover:bg-blue-50 cursor-pointer"
             >
-              <Sliders size={13} />
+              <Sliders size={14} />
               Configure Coverage ({scope === 'all' ? 'Entire Website' : `${selectedPaths.length} Pages`})
             </button>
           </div>

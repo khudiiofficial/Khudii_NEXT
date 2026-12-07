@@ -472,6 +472,15 @@ export default function HomeSlidersManagement() {
                   {/* Status & Show/Hide Button */}
                   <td className="p-4">
                     <div className="flex items-center gap-2">
+                      <span
+                        className={`text-xs font-bold px-2 py-0.5 rounded-full ${
+                          slider.isActive
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {slider.isActive ? 'Visible' : 'Hidden'}
+                      </span>
                       <button
                         type="button"
                         onClick={() => handleToggleVisibility(slider)}
@@ -484,15 +493,6 @@ export default function HomeSlidersManagement() {
                       >
                         {slider.isActive ? <Eye size={14} /> : <EyeOff size={14} />}
                       </button>
-                      <span
-                        className={`text-xs font-bold px-2 py-0.5 rounded-full ${
-                          slider.isActive
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {slider.isActive ? 'Visible' : 'Hidden'}
-                      </span>
                     </div>
                   </td>
 

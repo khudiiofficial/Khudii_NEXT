@@ -342,7 +342,7 @@ export default function OrganizationManagement() {
                       <button
                         type="button"
                         onClick={() => handleCopyUrl(org)}
-                        className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#02236E]"
+                        className="inline-flex items-center gap-1 text-[11px] text-[#02236E]"
                       >
                         {copiedId === org.id ? (
                           <Check size={12} className="text-emerald-600" />
@@ -355,12 +355,6 @@ export default function OrganizationManagement() {
 
                   <td className="p-4">
                     <div className="flex items-center gap-2">
-                      <AdminIconAction
-                        action={org.status ? 'hide' : 'show'}
-                        disabled={saving}
-                        label={`${org.status ? 'Hide' : 'Show'} ${org.name}`}
-                        onClick={() => changeVisibility(org)}
-                      />
                       <span
                         className={`text-xs font-bold px-2.5 py-0.5 rounded-full ${
                           org.status ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
@@ -368,6 +362,12 @@ export default function OrganizationManagement() {
                       >
                         {org.status ? 'Visible' : 'Hidden'}
                       </span>
+                      <AdminIconAction
+                        action={org.status ? 'hide' : 'show'}
+                        disabled={saving}
+                        label={`${org.status ? 'Hide' : 'Show'} ${org.name}`}
+                        onClick={() => changeVisibility(org)}
+                      />
                     </div>
                   </td>
 
@@ -391,8 +391,8 @@ export default function OrganizationManagement() {
                         title={`Open SEO Center for ${org.name}`}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
                       >
-                        <Sliders size={13} />
-                        SEO Center
+                        <Sliders size={14} />
+                        SEO
                       </button>
 
                       {/* Duplicate */}

@@ -100,8 +100,8 @@ const SuccessStoryList = ({ stories, onEdit, onDuplicate, onDelete, onMove, onTo
                       title={`Open SEO Center for ${story.title}`}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
                     >
-                      <Sliders size={13} />
-                      SEO Center
+                      <Sliders size={14} />
+                      SEO
                     </button>
 
                     {/* Duplicate */}
