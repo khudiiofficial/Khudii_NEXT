@@ -5,6 +5,7 @@ import KhudiiMenuTreeEditor from '@/components/KhudiiMenuTreeEditor';
 import { confirmDialog, alertNotice } from '@/lib/dialogs';
 import { AppButton, SaveButton } from '@/components/ui/AppButton';
 import { EditButton, DeleteButton } from '@/components/ui/CrudActions';
+import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const API = process.env.NEXT_PUBLIC_BACKEND_PATH || '/api-app';
 const CLASS = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-[#02236E] focus:border-[#02236E] focus:outline-none';
@@ -320,8 +321,8 @@ function FooterEditor({ onDirty }) {
   const load = useCallback(async () => { setLoading(true); try { const json = await api('/api/footer'); setData(d => ({ ...d, ...json.data })); } catch (e) { await notify('Could not load footer settings', 'error', e.message); } finally { setLoading(false); } }, []);
   useEffect(() => { load(); }, [load]);
   const change = (key, value) => { setData(p => ({ ...p, [key]: value })); onDirty('footer', true); };
-  function choose(key, file) { if (!file) return; if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'].includes(file.type) || file.size > MAX_FILE) { notify('Invalid image', 'error', 'Select a PNG, JPG, WebP, GIF, or AVIF file smaller than 8 MB.'); return; } setFiles(p => ({ ...p, [key]: file })); onDirty('footer', true); }
-  async function asDataUrl(file) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('Unable to read image')); reader.readAsDataURL(file); }); }
+  function choose(key, file) { if (!file) return; if (!isSupportedImageFile(file) || file.size > MAX_FILE) { notify('Invalid image', 'error', 'Select a PNG, JPG, JPEG, or WebP file smaller than 8 MB.'); return; } setFiles(p => ({ ...p, [key]: file })); onDirty('footer', true); }
+  async function asDataUrl(file) { return imageFileToDataUrl(file); }
   async function save(e) {
     e.preventDefault(); if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) return notify('Please enter a valid email address', 'error'); if (!await confirm('Save footer changes?', 'The public site will display the updated footer.', 'success')) return;
     setBusy(true);
@@ -357,7 +358,7 @@ function FooterEditor({ onDirty }) {
     <label className="md:col-span-2 text-sm font-semibold text-slate-700">Footer description<textarea rows={4} maxLength={15000} value={data.footertext || ''} onChange={e => change('footertext', e.target.value)} className={`${CLASS} mt-1.5`} /></label>
     <Input label="Footer email" type="email" maxLength={255} value={data.email} onChange={v => change('email', v)} /><Input label="Location display" maxLength={1000} value={data.locationinfo} onChange={v => change('locationinfo', v)} />
     <div className="md:col-span-2"><Input label="Map URL" value={data.location} maxLength={2000} onChange={v => change('location', v)} /></div>
-    {['logoimage', 'pageimage'].map((key) => <div key={key} className="space-y-2 rounded-xl border border-slate-200 p-4"><div className="text-sm font-semibold">{key === 'logoimage' ? 'Footer logo' : 'Footer image'}</div>{data[key] && <img src={data[key]} alt="Current footer asset" className="h-28 max-w-full object-contain" />}<label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm"><ImagePlus size={16} /> Select image<input type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" className="sr-only" onChange={e => choose(key, e.target.files?.[0])} /></label>{files[key] && <span className="block truncate text-xs text-slate-500">{files[key].name}</span>}{data[key] && <button type="button" disabled={busy} className="flex items-center gap-1 text-xs text-red-700" onClick={() => removeImage(key)}><Trash2 size={15} /> Remove image</button>}</div>)}
+    {['logoimage', 'pageimage'].map((key) => <div key={key} className="space-y-2 rounded-xl border border-slate-200 p-4"><div className="text-sm font-semibold">{key === 'logoimage' ? 'Footer logo' : 'Footer image'}</div>{data[key] && <img src={data[key]} alt="Current footer asset" className="h-28 max-w-full object-contain" />}<label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm"><ImagePlus size={16} /> Select image<input type="file" accept={SUPPORTED_IMAGE_ACCEPT} className="sr-only" onChange={e => choose(key, e.target.files?.[0])} /></label>{files[key] && <span className="block truncate text-xs text-slate-500">{files[key].name}</span>}{data[key] && <button type="button" disabled={busy} className="flex items-center gap-1 text-xs text-red-700" onClick={() => removeImage(key)}><Trash2 size={15} /> Remove image</button>}</div>)}
     <div className="md:col-span-2"><SaveButton loading={busy}>Save footer changes</SaveButton></div>
   </form></Section>;
 }

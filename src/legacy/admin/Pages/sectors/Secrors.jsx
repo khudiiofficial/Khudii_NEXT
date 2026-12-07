@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { generateSlug, validateSlug } from './utils.js';
 import './sectors.css';
+import { imageFileToDataUrl, isSupportedImageFile, optimizeImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const SectorsList = () => {
 
@@ -44,18 +45,29 @@ const SectorsList = () => {
     }
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
-      setImageFile(file);
-      setFileName(file.name);
+      if (!isSupportedImageFile(file)) {
+        setError('Use a PNG, JPG, JPEG, or WebP image.');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Image size must be less than 5MB.');
+        return;
+      }
 
-      // Create preview and base64
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        setImagePreview(e.target.result);
-      };
-      reader.readAsDataURL(file);
+      try {
+        const optimizedFile = await optimizeImageFile(file);
+        setImageFile(optimizedFile);
+        setFileName(optimizedFile.name);
+        const reader = new FileReader();
+        reader.onload = (event) => setImagePreview(event.target.result);
+        reader.onerror = () => setError('Unable to prepare the image preview.');
+        reader.readAsDataURL(optimizedFile);
+      } catch (error) {
+        setError(error.message);
+      }
     }
   };
 
@@ -147,12 +159,7 @@ const SectorsList = () => {
 
   // Helper function to convert file to base64
   const fileToBase64 = (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = error => reject(error);
-      reader.readAsDataURL(file);
-    });
+    return imageFileToDataUrl(file);
   };
 
   const handleEdit = (sector) => {
@@ -267,7 +274,7 @@ const SectorsList = () => {
                   <input
                     type="file"
                     id="file-input"
-                    accept="image/*"
+                    accept={SUPPORTED_IMAGE_ACCEPT}
                     onChange={handleImageChange}
                     className="file-input"
                     disabled={uploading}

@@ -1,6 +1,7 @@
 'use client';
 
 import axios from 'axios';
+import { isSupportedImageFile, optimizeImageFile } from '@/lib/image-optimization';
 
 const DATA_URL_PATTERN = /^data:([^;,]+);base64,(.+)$/s;
 const MIN_PREUPLOAD_BYTES = 1;
@@ -35,9 +36,14 @@ async function uploadDataUrl(dataUrl) {
   if (approximateBytes(base64) < MIN_PREUPLOAD_BYTES) return dataUrl;
 
   const rawFetch = originalFetch || globalThis.fetch.bind(globalThis);
-  const blob = await rawFetch(dataUrl).then((response) => response.blob());
+  let blob = await rawFetch(dataUrl).then((response) => response.blob());
+  let uploadMime = mime;
+  if (isSupportedImageFile(new File([blob], `preupload.${extensionForMime(mime)}`, { type: mime }))) {
+    blob = await optimizeImageFile(new File([blob], `preupload.${extensionForMime(mime)}`, { type: mime }));
+    uploadMime = blob.type;
+  }
   const uploadId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const fileName = `preupload-${uploadId}.${extensionForMime(mime)}`;
+  const fileName = `preupload-${uploadId}.${extensionForMime(uploadMime)}`;
   const total = Math.ceil(blob.size / CHUNK_BYTES);
   let finalUrl = '';
 
@@ -50,7 +56,7 @@ async function uploadDataUrl(dataUrl) {
       headers: {
         'content-type': 'application/octet-stream',
         'x-khudii-upload-name': fileName,
-        'x-khudii-upload-mime': mime,
+        'x-khudii-upload-mime': uploadMime,
         'x-khudii-upload-index': String(index),
         'x-khudii-upload-total': String(total),
         'x-khudii-upload-offset': String(offset),

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { confirmDialog, alertNotice } from '@/lib/dialogs';
 import { ReloadButton, SaveButton } from '@/components/ui/AppButton';
 import { ArrowLeft, ArrowRight, Check, Copy, DatabaseBackup, ScanSearch, WandSparkles, Eye, FileImage, FolderOpen, Grid2X2, ImagePlus, LayoutList, Loader2, Pencil, RotateCcw, Search, Trash2, UploadCloud, X } from 'lucide-react';
+import { isSupportedImageFile, optimizeImageFile } from '@/lib/image-optimization';
 const api = process.env.NEXT_PUBLIC_BACKEND_PATH || '/api-app';
 const formatBytes = (n) => !Number.isFinite(Number(n)) || Number(n) <= 0 ? 'Size unknown' : n >= 1024 ** 3 ? `${(n / 1024 ** 3).toFixed(2)} GB` : n >= 1024 ** 2 ? `${(n / 1024 ** 2).toFixed(2)} MB` : `${(n / 1024).toFixed(1)} KB`;
 const cls = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#02236E]';
@@ -15,6 +16,8 @@ const notify = (title, status = 'success') =>
 const request = async (url, options = {}) => { const r = await fetch(`${api}${url}`, { credentials: 'include', headers: { 'x-khudii-surface': 'admin', ...(options.body ? { 'Content-Type': 'application/json' } : {}) }, ...options }); const j = await r.json().catch(() => ({})); if (!r.ok || j.success === false) throw Error(j.message || j.error?.message || `Request failed (HTTP ${r.status})`); return j; };
 // Upload each file in 2 MiB chunks so Vercel never receives an oversized JSON body.
 async function uploadImageInChunks(file) {
+  const sourceName = file.name;
+  const uploadFile = isSupportedImageFile(file) ? await optimizeImageFile(file) : file;
   const ext = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
@@ -24,9 +27,8 @@ async function uploadImageInChunks(file) {
     'image/svg+xml': 'svg',
     'image/x-icon': 'ico',
     'image/vnd.microsoft.icon': 'ico',
-  }[file.type] || (file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'png');
-
-  const mime = file.type || (
+  }[uploadFile.type] || (uploadFile.name.includes('.') ? uploadFile.name.split('.').pop().toLowerCase() : 'png');
+  const mime = uploadFile.type || (
     ext === 'ico' ? 'image/x-icon' :
     ext === 'svg' ? 'image/svg+xml' :
     ext === 'webp' ? 'image/webp' :
@@ -37,7 +39,7 @@ async function uploadImageInChunks(file) {
 
   const uid = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   const filename = `khudii-${uid}.${ext}`;
-  const chunkSize = 2 * 1024 * 1024, total = Math.ceil(file.size / chunkSize);
+  const chunkSize = 2 * 1024 * 1024, total = Math.ceil(uploadFile.size / chunkSize);
   let url = '';
   for (let index = 0; index < total; index++) {
     const offset = index * chunkSize;
@@ -50,15 +52,15 @@ async function uploadImageInChunks(file) {
         'x-khudii-upload-index': String(index),
         'x-khudii-upload-total': String(total),
         'x-khudii-upload-offset': String(offset),
-        'x-khudii-upload-size': String(file.size),
-      }, body: file.slice(offset, Math.min(offset + chunkSize, file.size))
+        'x-khudii-upload-size': String(uploadFile.size),
+      }, body: uploadFile.slice(offset, Math.min(offset + chunkSize, uploadFile.size))
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok || !result.success) throw Error(result.message || `Upload failed (HTTP ${response.status})`);
     if (result.completed) url = result.url;
   }
   if (!url) throw Error('Upload completed without a URL');
-  await request('/admin/media', { method: 'PUT', body: JSON.stringify({ url, title: file.name, alt_text: '', caption: '', tags: '', trashed: false }) });
+  await request('/admin/media', { method: 'PUT', body: JSON.stringify({ url, title: sourceName, alt_text: '', caption: '', tags: '', trashed: false }) });
   return url;
 }
 export default function MediaLibrary() {

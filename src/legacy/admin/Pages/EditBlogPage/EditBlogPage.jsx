@@ -596,6 +596,7 @@ import {Trash2} from 'lucide-react';
 import React, { useState, useEffect } from "react";
 import axios from "axios";
 import { useParams, useNavigate } from '@/lib/router-compat';
+import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from "@/lib/image-optimization";
 const APIPath = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
 export default function EditBlogPage() {
@@ -664,17 +665,28 @@ export default function EditBlogPage() {
   };
 
   // Handle file upload for image
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const file = e.target.files[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
+      if (!isSupportedImageFile(file)) {
+        setError("Use a PNG, JPG, JPEG, or WebP image");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setError("Image size must be less than 5MB");
+        return;
+      }
+
+      try {
+        const imageBase64 = await imageFileToDataUrl(file);
         setForm(prev => ({
           ...prev,
-          image_base64: reader.result
+          image_base64: imageBase64
         }));
-      };
-      reader.readAsDataURL(file);
+        setError(null);
+      } catch (error) {
+        setError(error.message);
+      }
     }
   };
 
@@ -1052,7 +1064,7 @@ export default function EditBlogPage() {
                 <input
                   type="file"
                   onChange={handleImageChange}
-                  accept="image/*"
+                  accept={SUPPORTED_IMAGE_ACCEPT}
                   className="w-full p-3 border border-gray-300 rounded-lg"
                 />
                 {form.image_path && !form.image_base64 && (

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import './StoriesAdmin.css';
+import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
@@ -52,8 +53,8 @@ const StoriesAdmin = () => {
   const handleFileSelect = (event) => {
     const file = event.target.files[0];
     if (file) {
-      if (!file.type.startsWith('image/')) {
-        alert('Please select an image file');
+      if (!isSupportedImageFile(file)) {
+        alert('Use a PNG, JPG, JPEG, or WebP image.');
         return;
       }
 
@@ -72,12 +73,7 @@ const StoriesAdmin = () => {
 
   // Convert file to base64
   const fileToBase64 = (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = error => reject(error);
-    });
+    return imageFileToDataUrl(file);
   };
 
   // Update stories data
@@ -196,7 +192,7 @@ setcap('')
                 type="file"
                 ref={fileInputRef}
                 onChange={handleFileSelect}
-                accept="image/*"
+                accept={SUPPORTED_IMAGE_ACCEPT}
                 className="file-input"
                 id="imageFile"
                 disabled={loading}

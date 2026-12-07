@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 const APIPath = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 const VideoForm = ({ video, onSubmit, onCancel }) => {
   const [formData, setFormData] = useState({
@@ -48,13 +49,12 @@ const VideoForm = ({ video, onSubmit, onCancel }) => {
   };
 
   // Handle image upload and convert to base64
-  const handleImageUpload = (e) => {
+  const handleImageUpload = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    // Validate file type
-    if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image file');
+    if (!isSupportedImageFile(file)) {
+      alert('Use a PNG, JPG, JPEG, or WebP image.');
       return;
     }
 
@@ -64,18 +64,17 @@ const VideoForm = ({ video, onSubmit, onCancel }) => {
       return;
     }
 
-    setImageFile(file);
-
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      const base64String = reader.result;
+    try {
+      const base64String = await imageFileToDataUrl(file);
+      setImageFile(file);
       setImagePreview(base64String);
       setFormData(prev => ({
         ...prev,
         thumbnail: base64String
       }));
-    };
-    reader.readAsDataURL(file);
+    } catch (error) {
+      alert(error.message);
+    }
   };
 
   // Remove uploaded image
@@ -239,14 +238,14 @@ const VideoForm = ({ video, onSubmit, onCancel }) => {
                         name="thumbnail-upload"
                         type="file"
                         className="sr-only"
-                        accept="image/*"
+                        accept={SUPPORTED_IMAGE_ACCEPT}
                         onChange={handleImageUpload}
                       />
                     </label>
                     <p className="pl-1">or drag and drop</p>
                   </div>
                   <p className="text-xs text-gray-500">
-                    PNG, JPG, GIF up to 2MB
+                    PNG, JPG, JPEG, or WebP up to 2MB
                   </p>
                 </>
               )}

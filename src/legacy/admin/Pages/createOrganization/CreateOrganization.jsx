@@ -873,9 +873,16 @@
 
 import React, { useEffect, useState } from "react";
 import axios from "axios";
+import { Trash2 } from "lucide-react";
 const APIPath = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 import RichTextEditor from "../../components/editor/TextEditor";
 import { showSuccessAlert, showError, showWarning, confirmAction } from "../../SwalPopupAlert/SwalPopupAlert";
+import LucideIconPicker from "@/components/admin/LucideIconPicker";
+import OrganizationSocialFields from "@/components/admin/OrganizationSocialFields";
+import OrganizationSearchTagsInput from "@/components/admin/OrganizationSearchTagsInput";
+import OrganizationCategoryToggles from "@/components/admin/OrganizationCategoryToggles";
+import YouTubeThumbnailPreview from "@/components/admin/YouTubeThumbnailPreview";
+import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from "@/lib/image-optimization";
 
 export default function CreateOrganizationPage() {
   const [form, setForm] = useState({
@@ -1114,46 +1121,29 @@ export default function CreateOrganizationPage() {
   };
 
   // Convert file to Base64 (regular function without dimension check)
-  const handleFileToBase64 = (file, callback) => {
-    const reader = new FileReader();
-    reader.onloadend = () => callback(reader.result);
-    reader.readAsDataURL(file);
+  const handleFileToBase64 = async (file, callback) => {
+    try {
+      callback(await imageFileToDataUrl(file));
+    } catch (error) {
+      showError(error.message);
+    }
   };
 
   // Convert file to Base64 with dimension validation (only for partner_image)
-  const handleFileToBase64WithDimensions = (file, callback, fieldName) => {
-    const reader = new FileReader();
-    reader.onloadend = async () => {
-      const base64Result = reader.result;
-
-      // Only check dimensions for partner_image
+  const handleFileToBase64WithDimensions = async (file, callback, fieldName) => {
+    try {
+      const base64Result = await imageFileToDataUrl(file, { preserveDimensions: fieldName === 'partner_image' });
       if (fieldName === 'partner_image') {
-        try {
-          // Check image dimensions
-          const dimensions = await checkImageDimensions(base64Result);
-
-          if (dimensions.width !== 300 || dimensions.height !== 300) {
-            throw new Error(`Partner image must be exactly 300x300 pixels. Current dimensions: ${dimensions.width}x${dimensions.height}px`);
-          }
-
-          // If dimensions are correct, call the callback
-          callback(base64Result);
-        } catch (error) {
-          // Set error state
-          setErrors(prev => ({
-            ...prev,
-            [fieldName]: [error.message]
-          }));
-          // Clear the image from form
-          setForm(prev => ({ ...prev, [fieldName]: "" }));
-          return;
+        const dimensions = await checkImageDimensions(base64Result);
+        if (dimensions.width !== 300 || dimensions.height !== 300) {
+          throw new Error(`Partner image must be exactly 300x300 pixels. Current dimensions: ${dimensions.width}x${dimensions.height}px`);
         }
-      } else {
-        // For other images, just call the callback
-        callback(base64Result);
       }
-    };
-    reader.readAsDataURL(file);
+      callback(base64Result);
+    } catch (error) {
+      setErrors(prev => ({ ...prev, [fieldName]: [error.message] }));
+      setForm(prev => ({ ...prev, [fieldName]: "" }));
+    }
   };
 
   // Handle category selection
@@ -1195,11 +1185,10 @@ export default function CreateOrganizationPage() {
   const handleIntroImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // Validate file type
-      if (!file.type.startsWith('image/')) {
+      if (!isSupportedImageFile(file)) {
         setErrors(prev => ({
           ...prev,
-          introductory_image_base64: ["Please select a valid image file"]
+          introductory_image_base64: ["Use a PNG, JPG, JPEG, or WebP image"]
         }));
         return;
       }
@@ -1224,11 +1213,10 @@ export default function CreateOrganizationPage() {
   const handlePartnerImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      // Validate file type
-      if (!file.type.startsWith('image/')) {
+      if (!isSupportedImageFile(file)) {
         setErrors(prev => ({
           ...prev,
-          partner_image: ["Please select a valid image file"]
+          partner_image: ["Use a PNG, JPG, JPEG, or WebP image"]
         }));
         return;
       }
@@ -1260,8 +1248,8 @@ export default function CreateOrganizationPage() {
     }
 
     files.forEach((file) => {
-      if (!file.type.startsWith('image/')) {
-        showError("Please select valid image files only");
+      if (!isSupportedImageFile(file)) {
+        showError("Use PNG, JPG, JPEG, or WebP images only");
         return;
       }
 
@@ -1518,20 +1506,11 @@ export default function CreateOrganizationPage() {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Search Tags
-                </label>
-                <input
-                  type="text"
-                  placeholder="Enter Search Tags Separated by Commas (e.g., Charity, Donation, Help)"
-                  value={(form.search_tags) ?? ''}
-                  onChange={(e) => setForm({ ...form, search_tags: e.target.value })}
-                  className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.search_tags?.length ? 'border-red-500' : 'border-gray-300'
-                    }`}
+                <OrganizationSearchTagsInput
+                  value={form.search_tags}
+                  onChange={(search_tags) => setForm((prev) => ({ ...prev, search_tags }))}
+                  error={Boolean(errors.search_tags?.length)}
                 />
-                <p className="text-xs text-gray-500 mt-1">
-                  Add relevant keywords to help users find this organization. Separate with commas.
-                </p>
                 {renderErrors(errors.search_tags)}
               </div>
 
@@ -1541,60 +1520,41 @@ export default function CreateOrganizationPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Enter Organization Video (<iframe>...</iframe>)"
+                  placeholder="Paste a YouTube URL or embed code"
                   value={(form.youtube_video_url) ?? ''}
-                  onChange={(e) => setForm({ ...form, youtube_video_url: e.target.value })}
+                  onChange={(e) => setForm((prev) => ({ ...prev, youtube_video_url: e.target.value }))}
                   className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.youtube_video_url?.length ? 'border-red-500' : 'border-gray-300'
                     }`}
                   required
                 />
                 {renderErrors(errors.youtube_video_url)}
+                <YouTubeThumbnailPreview value={form.youtube_video_url} />
               </div>
 
-              {/* Categories with checkboxes */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-3">
-                  Categories * (Select one or more)
-                </label>
-                <div className={`p-4 border rounded-lg ${errors.category?.length ? 'border-red-500 bg-red-50' : 'border-gray-300 bg-gray-50'
-                  }`}>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {availableCategories.map((cat) => (
-                      <label key={cat.name} className="flex items-center space-x-3 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={form.category.includes(cat.name)}
-                          onChange={() => handleCategoryChange(cat.name)}
-                          className="h-4 w-4 text-[#02236E] focus:ring-blue-500 border-gray-300 rounded"
-                        />
-                        <span className="text-sm text-gray-700">{cat.name}</span>
-                      </label>
+                <OrganizationCategoryToggles
+                  categories={availableCategories}
+                  selected={form.category}
+                  onToggle={handleCategoryChange}
+                  error={Boolean(errors.category?.length)}
+                />
+                {form.category.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {form.category.map((cat) => (
+                      <span key={cat} className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800">
+                        {cat}
+                        <button
+                          type="button"
+                          onClick={() => handleCategoryChange(cat)}
+                          aria-label={`Remove ${cat} category`}
+                          className="ml-2 text-blue-600 hover:text-blue-800 focus:outline-none"
+                        >
+                          ×
+                        </button>
+                      </span>
                     ))}
                   </div>
-
-                  {form.category.length > 0 && (
-                    <div className="mt-4 pt-3 border-t border-gray-200">
-                      <p className="text-sm font-medium text-[#222222] mb-2">Selected Categories:</p>
-                      <div className="flex flex-wrap gap-2">
-                        {form.category.map((cat) => (
-                          <span
-                            key={cat}
-                            className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
-                          >
-                            {cat}
-                            <button
-                              type="button"
-                              onClick={() => handleCategoryChange(cat)}
-                              className="ml-2 text-blue-600 hover:text-blue-800 focus:outline-none"
-                            >
-                              ×
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                )}
                 {renderErrors(errors.category)}
                 <p className="text-xs text-gray-500 mt-1">
                   You can Select Multiple Categories for this Organization
@@ -1663,10 +1623,10 @@ export default function CreateOrganizationPage() {
                 <input
                   type="file"
                   onChange={handleIntroImageChange}
-                  accept="image/*"
+                  accept={SUPPORTED_IMAGE_ACCEPT}
                   className="cursor-pointer block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-[#02236E] hover:file:bg-blue-100"
                 />
-                <p className="text-xs text-[#009dc8] mt-1">Supported formats: <b>(WebP Only)</b> Max size: 5MB</p>
+                <p className="text-xs text-[#009dc8] mt-1">Supported formats: PNG, JPG, JPEG, and WebP. Images over 100 KB are optimized to WebP. Max size: 5 MB.</p>
                 {renderErrors(errors.introductory_image_base64)}
                 {form.introductory_image_base64 && (
                   <div className="mt-3">
@@ -1689,11 +1649,11 @@ export default function CreateOrganizationPage() {
                   type="file"
                   required
                   onChange={handlePartnerImageChange}
-                  accept=".webp,image/webp"
+                  accept={SUPPORTED_IMAGE_ACCEPT}
                   className="cursor-pointer block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-[#02236E] hover:file:bg-blue-100"
                 />
                 <p className="text-xs text-[#009dc8] mt-1">
-                  Must Be Exactly 300x300px, Supported Formats: <b>(WebP Only)</b>
+                  Must be exactly 300x300px. Supported formats: PNG, JPG, JPEG, and WebP. Images over 100 KB are optimized to WebP without changing dimensions.
                 </p>
                 {renderErrors(errors.partner_image)}
                 {form.partner_image && (
@@ -1727,7 +1687,7 @@ export default function CreateOrganizationPage() {
                   type="file"
                   multiple
                   onChange={handleImagesChange}
-                  accept="image/*"
+                  accept={SUPPORTED_IMAGE_ACCEPT}
                   className="cursor-pointer block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-[#02236E] hover:file:bg-blue-100"
                 />
                 <p className="text-xs text-[#009dc8] mt-1">You Can Upload Upto 10 Additional Images</p>
@@ -1759,30 +1719,12 @@ export default function CreateOrganizationPage() {
               </div>
             </div>
 
-            {/* Rest of your code remains exactly the same... */}
-            {/* Socials */}
-            <div className="space-y-4">
-              <h2 className="text-xl font-semibold text-[#222222] border-b pb-2">Social Media & Contact</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {Object.keys(form.socials).map((key) => (
-                  <div key={key}>
-                    <label className="block text-sm font-medium text-[#222222] mb-1 capitalize">
-                      {key}
-                    </label>
-                    <input
-                      type="text"
-                      name={key}
-                      value={(form.socials[key]) ?? ''}
-                      onChange={handleSocialChange}
-                      placeholder={`Enter ${key} ${key === 'Googlemap' ? "(<iframe>...</iframe>)" : ''}`}
-                      className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-[#02236E] focus:border-[#02236E] ${errors.socials?.[key]?.length ? 'border-red-500' : 'border-gray-300'
-                        }`}
-                    />
-                    {renderErrors(errors.socials?.[key])}
-                  </div>
-                ))}
-              </div>
-            </div>
+            <OrganizationSocialFields
+              socials={form.socials}
+              errors={errors.socials}
+              onChange={handleSocialChange}
+              renderErrors={renderErrors}
+            />
 
             {/* Icons */}
             <div className="space-y-4">
@@ -1793,26 +1735,11 @@ export default function CreateOrganizationPage() {
                 <div key={i} className="bg-gray-50 rounded-lg space-y-3">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Name*</label>
-                      <input
-                        type="text"
-                        value={(icon.name) ?? ''}
-                        onChange={(e) => handleIconChange(i, "name", e.target.value)}
-                        placeholder="Icon name"
-                        className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.icons?.[i]?.name?.length ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                      />
-                      {renderErrors(errors.icons?.[i]?.name)}
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">ICON Code*</label>
-                      <input
-                        type="text"
-                        value={(icon.svg) ?? ''}
-                        onChange={(e) => handleIconChange(i, "svg", e.target.value)}
-                        placeholder="&lt;i&gt;...&lt;/i&gt;"
-                        className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.icons?.[i]?.svg?.length ? 'border-red-500' : 'border-gray-300'
-                          }`}
+                      <label className="mb-1 block text-sm font-medium text-gray-700">Lucide Icon*</label>
+                      <LucideIconPicker
+                        value={icon.svg}
+                        onChange={(svg) => handleIconChange(i, "svg", svg)}
+                        error={Boolean(errors.icons?.[i]?.svg?.length)}
                       />
                       {renderErrors(errors.icons?.[i]?.svg)}
                     </div>
@@ -1829,13 +1756,29 @@ export default function CreateOrganizationPage() {
                         />
                         {renderErrors(errors.icons?.[i]?.qty)}
                       </div>
+                    </div>
+                    <div className="flex items-end gap-2">
+                      <div className="min-w-0 flex-1">
+                        <label className="block text-sm font-medium text-gray-700 mb-1">Name*</label>
+                        <input
+                          type="text"
+                          value={(icon.name) ?? ''}
+                          onChange={(e) => handleIconChange(i, "name", e.target.value)}
+                          placeholder="Icon name"
+                          className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${errors.icons?.[i]?.name?.length ? 'border-red-500' : 'border-gray-300'
+                            }`}
+                        />
+                        {renderErrors(errors.icons?.[i]?.name)}
+                      </div>
                       {form.icons.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeIconField(i)}
-                          className="text-red-600 hover:text-red-800 font-bold p-2 rounded hover:bg-red-50 transition-colors self-end mb-1"
+                          aria-label="Remove icon"
+                          title="Remove icon"
+                          className="mb-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 hover:text-red-800 focus:outline-none focus:ring-2 focus:ring-red-300"
                         >
-                          ✖
+                          <Trash2 className="h-5 w-5" />
                         </button>
                       )}
                     </div>

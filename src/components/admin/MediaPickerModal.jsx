@@ -7,6 +7,7 @@ import {
   HardDrive, Link as LinkIcon, RefreshCw, Trash2
 } from 'lucide-react';
 import { alertNotice } from '@/lib/dialogs';
+import { isSupportedImageFile, optimizeImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 export default function MediaPickerModal({
   isOpen,
@@ -69,40 +70,28 @@ export default function MediaPickerModal({
   const handleUploadFile = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const ext = {
-      'image/jpeg': 'jpg',
-      'image/png': 'png',
-      'image/webp': 'webp',
-      'image/gif': 'gif',
-      'image/avif': 'avif',
-      'image/svg+xml': 'svg',
-      'image/x-icon': 'ico',
-      'image/vnd.microsoft.icon': 'ico',
-    }[file.type] || (file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'png');
-
-    const mime = file.type || (
-      ext === 'ico' ? 'image/x-icon' :
-      ext === 'svg' ? 'image/svg+xml' :
-      ext === 'webp' ? 'image/webp' :
-      ext === 'gif' ? 'image/gif' :
-      ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' :
-      'image/png'
-    );
-
-    const uid = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const filename = `khudii-${subfolder}-${uid}.${ext}`;
-    const chunkSize = 2 * 1024 * 1024;
-    const total = Math.ceil(file.size / chunkSize);
+    if (!isSupportedImageFile(file)) {
+      alertNotice({ title: 'Unsupported image', text: 'Use a PNG, JPG, JPEG, or WebP image.', status: 'error' });
+      e.target.value = '';
+      return;
+    }
 
     setUploading(true);
-    setUploadProgress(`Uploading ${file.name}...`);
+    setUploadProgress(`Optimizing ${file.name}...`);
 
     try {
+      const uploadFile = await optimizeImageFile(file);
+      const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[uploadFile.type];
+      const mime = uploadFile.type;
+      const uid = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const filename = `khudii-${subfolder}-${uid}.${ext}`;
+      const chunkSize = 2 * 1024 * 1024;
+      const total = Math.ceil(uploadFile.size / chunkSize);
       let finalUrl = '';
+      setUploadProgress(`Uploading ${file.name}...`);
       for (let index = 0; index < total; index++) {
         const offset = index * chunkSize;
-        const chunk = file.slice(offset, Math.min(offset + chunkSize, file.size));
+        const chunk = uploadFile.slice(offset, Math.min(offset + chunkSize, uploadFile.size));
         const res = await fetch('/media-app/chunk', {
           method: 'POST',
           credentials: 'include',
@@ -114,7 +103,7 @@ export default function MediaPickerModal({
             'x-khudii-upload-index': String(index),
             'x-khudii-upload-total': String(total),
             'x-khudii-upload-offset': String(offset),
-            'x-khudii-upload-size': String(file.size),
+            'x-khudii-upload-size': String(uploadFile.size),
           },
           body: chunk,
         });
@@ -131,10 +120,10 @@ export default function MediaPickerModal({
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'x-khudii-surface': 'admin' },
         body: JSON.stringify({ url: finalUrl, title: file.name, alt_text: '', caption: '', tags: 'branding', trashed: false }),
-      }).catch(() => {});
+      });
 
       alertNotice({ title: 'Media uploaded successfully', status: 'success' });
-      onSelect(finalUrl, { url: finalUrl, name: file.name, size: file.size });
+      onSelect(finalUrl, { url: finalUrl, name: file.name, size: uploadFile.size });
       onClose();
     } catch (err) {
       alertNotice({ title: 'Upload failed', text: err.message, status: 'error' });
@@ -319,7 +308,7 @@ export default function MediaPickerModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml,image/x-icon,image/vnd.microsoft.icon"
+                accept={SUPPORTED_IMAGE_ACCEPT}
                 onChange={handleUploadFile}
                 className="hidden"
                 id="media-picker-file-input"

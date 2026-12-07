@@ -2,6 +2,7 @@ import { adminConfirm } from '@/lib/admin-dialogs';
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import styles from './ContentAdmin.module.css';
+import { imageFileToDataUrl, isSupportedImageFile, optimizeImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const API_URL = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
@@ -299,19 +300,14 @@ const ContentAdmin = () => {
 
   // Helper functions
   const fileToBase64 = (file) => {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.readAsDataURL(file);
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = error => reject(error);
-    });
+    return imageFileToDataUrl(file);
   };
 
-  const handleFileSelect = (section, field, event) => {
+  const handleFileSelect = async (section, field, event) => {
     const file = event.target.files[0];
     if (file) {
-      if (!file.type.startsWith('image/')) {
-        alert('Please select an image file');
+      if (!isSupportedImageFile(file)) {
+        alert('Use a PNG, JPG, JPEG, or WebP image.');
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
@@ -319,25 +315,24 @@ const ContentAdmin = () => {
         return;
       }
 
-      if (section === 'expert') {
-        setExpertForm(prev => ({ ...prev, [field]: file }));
-        // Create preview
+      try {
+        const optimizedFile = await optimizeImageFile(file);
         const reader = new FileReader();
-        reader.onload = (e) => setExpertPreview(e.target.result);
-        reader.readAsDataURL(file);
-      } else if (section === 'newSection') {
-        setNewSectionForm(prev => ({ ...prev, [field]: file }));
-        // Create preview
-        const reader = new FileReader();
-        reader.onload = (e) => setNewSectionPreview(e.target.result);
-        reader.readAsDataURL(file);
-      } else {
-        // For single instance sections
-        const reader = new FileReader();
-        reader.onload = (e) => {
-          handleSectionChange(section, 'imageBase64', e.target.result);
+        reader.onload = (result) => {
+          if (section === 'expert') {
+            setExpertForm(prev => ({ ...prev, [field]: optimizedFile }));
+            setExpertPreview(result.target.result);
+          } else if (section === 'newSection') {
+            setNewSectionForm(prev => ({ ...prev, [field]: optimizedFile }));
+            setNewSectionPreview(result.target.result);
+          } else {
+            handleSectionChange(section, 'imageBase64', result.target.result);
+          }
         };
-        reader.readAsDataURL(file);
+        reader.onerror = () => alert('Unable to prepare the image preview.');
+        reader.readAsDataURL(optimizedFile);
+      } catch (error) {
+        alert(error.message);
       }
     }
   };
@@ -721,7 +716,7 @@ const ContentAdmin = () => {
               <label>Image</label>
               <input
                 type="file"
-                accept="image/*"
+                accept={SUPPORTED_IMAGE_ACCEPT}
                 onChange={(e) => handleFileSelect(activeSection, 'image', e)}
               />
               {(section.image_path || section.imageBase64) && (
@@ -824,7 +819,7 @@ const ContentAdmin = () => {
                 <input
                   type="file"
                   ref={el => fileInputRefs.current.expert = el}
-                  accept="image/*"
+                  accept={SUPPORTED_IMAGE_ACCEPT}
                   onChange={(e) => handleFileSelect('expert', 'imageFile', e)}
                 />
                 {(expertPreview || expertForm.imageFile) && (
