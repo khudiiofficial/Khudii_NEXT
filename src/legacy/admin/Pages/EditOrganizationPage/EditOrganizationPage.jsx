@@ -1713,8 +1713,37 @@ export default function EditOrganizationPage() {
               ← Back
             </button>
           </div>
+
+          <div className="pt-5 flex justify-end gap-4 bg-white p-4 rounded-lg shadow-md mb-6">
+              <button
+                type="button"
+                onClick={() => navigate("/admin-app/dashboard/OrganizationPage")}
+                className="cursor-pointer px-8 py-3 rounded-lg font-semibold bg-[#e7001e] hover:bg-red-700 text-white transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                form="organization-edit-form"
+                disabled={isSubmitting || imageOptimizationProgress !== null}
+                className={`cursor-pointer px-8 py-3 rounded-lg font-semibold text-white transition-colors ${
+                  isSubmitting || imageOptimizationProgress !== null
+                    ? 'bg-gray-400 cursor-not-allowed' 
+                    : 'bg-[#02236E]'
+                }`}
+              >
+                {isSubmitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    Updating...
+                  </span>
+                ) : (
+                  'Update Organization'
+                )}
+              </button>
+            </div>
           
-          <form onSubmit={handleSubmit} className="kh-video-editor-form kh-video-editor-org">
+          <form id="organization-edit-form" onSubmit={handleSubmit} className="kh-video-editor-form kh-video-editor-org">
             {/* Basic Fields */}
             <input type="hidden" onChange={(e) => { setcap(e.target.value) }} />
             <div className="space-y-4">
@@ -2123,34 +2152,6 @@ export default function EditOrganizationPage() {
                   <span className="text-lg text-[#009dc8]">+</span> Add Icon
                 </button>
               )}
-            </div>
-
-            <div className="pt-6 border-t flex gap-4">
-              <button
-                type="submit"
-                disabled={isSubmitting || imageOptimizationProgress !== null}
-                className={`cursor-pointer px-8 py-3 rounded-lg font-semibold text-white transition-colors ${
-                  isSubmitting || imageOptimizationProgress !== null
-                    ? 'bg-gray-400 cursor-not-allowed' 
-                    : 'bg-[#1c5e20] hover:bg-[#247b2a] focus:ring-2 focus:ring-[#247b2a] focus:ring-offset-2'
-                }`}
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    Updating...
-                  </span>
-                ) : (
-                  'Update Organization'
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/admin-app/dashboard/OrganizationPage")}
-                className="cursor-pointer px-8 py-3 rounded-lg font-semibold bg-[#e7001e] hover:bg-red-700 text-white transition-colors"
-              >
-                Cancel
-              </button>
             </div>
           </form>
         </div>

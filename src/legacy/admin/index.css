@@ -97,15 +97,15 @@
 
 .preview-controls button {
   padding: 8px 16px;
-  border: 1px solid #007bff;
+  border: 1px solid #02236E;
   background: white;
-  color: #007bff;
+  color: #02236E;
   border-radius: 4px;
   cursor: pointer;
 }
 
 .preview-controls button:hover {
-  background: #007bff;
+  background: #02236E;
   color: white;
 }
 
@@ -130,7 +130,7 @@
 
 /* Link styling in editor */
 .editable-area a {
-  color: #007bff !important;
+  color: #02236E !important;
   text-decoration: underline !important;
   cursor: pointer !important;
 }
@@ -223,15 +223,15 @@
 
 .preview-controls button {
   padding: 8px 16px;
-  border: 1px solid #007bff;
+  border: 1px solid #02236E;
   background: white;
-  color: #007bff;
+  color: #02236E;
   border-radius: 4px;
   cursor: pointer;
 }
 
 .preview-controls button:hover {
-  background: #007bff;
+  background: #02236E;
   color: white;
 }
 
