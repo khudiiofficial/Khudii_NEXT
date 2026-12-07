@@ -54,10 +54,12 @@
 }
 
 .icon {
-  font-size: 2.5rem;
-  color: #e7001e;
+  font-size: 4rem;
+  color: #ffffff;
+  background: #e7001e;
   margin-bottom: 0.8rem;
-  /* transition: transform 0.3s ease, color 0.3s ease; */
+  padding : 0.5rem;
+  border-radius: 50%;
 }
 
 .card:hover .icon {
