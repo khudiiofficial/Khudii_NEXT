@@ -29,7 +29,18 @@ function approximateBytes(base64) {
   return Math.floor((base64.length * 3) / 4);
 }
 
-async function uploadDataUrl(dataUrl) {
+function safeOriginalFileName(value) {
+  const fileName = String(value || '').split(/[\\/]/).pop() || '';
+  const safeName = fileName
+    .replace(/[^a-zA-Z0-9._-]/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/\.{2,}/g, '.')
+    .replace(/^[-.]+|[-.]+$/g, '')
+    .slice(0, 100);
+  return /[a-zA-Z0-9]/.test(safeName) ? safeName : '';
+}
+
+async function uploadDataUrl(dataUrl, originalFileName) {
   const match = dataUrl.match(DATA_URL_PATTERN);
   if (!match) return dataUrl;
   const [, mime, base64] = match;
@@ -43,7 +54,10 @@ async function uploadDataUrl(dataUrl) {
     uploadMime = blob.type;
   }
   const uploadId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const fileName = `preupload-${uploadId}.${extensionForMime(uploadMime)}`;
+  const safeName = safeOriginalFileName(originalFileName);
+  const fileName = safeName
+    ? `${safeName}--${uploadId}.${extensionForMime(uploadMime)}`
+    : `preupload-${uploadId}.${extensionForMime(uploadMime)}`;
   const total = Math.ceil(blob.size / CHUNK_BYTES);
   let finalUrl = '';
 
@@ -75,8 +89,8 @@ async function uploadDataUrl(dataUrl) {
   return finalUrl;
 }
 
-async function transform(value, seen = new WeakSet()) {
-  if (typeof value === 'string') return uploadDataUrl(value);
+async function transform(value, seen = new WeakSet(), originalFileName) {
+  if (typeof value === 'string') return uploadDataUrl(value, originalFileName);
   if (!value || typeof value !== 'object') return value;
   if (typeof FormData !== 'undefined' && value instanceof FormData) return value;
   if (typeof Blob !== 'undefined' && value instanceof Blob) return value;
@@ -89,7 +103,18 @@ async function transform(value, seen = new WeakSet()) {
   if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return value;
 
   const output = {};
-  for (const [key, entry] of Object.entries(value)) output[key] = await transform(entry, seen);
+  const imageFileNames = Array.isArray(value.images_file_names) ? value.images_file_names : [];
+  const imageFileNameFields = {
+    introductory_image_base64: value.introductory_image_file_name,
+    partner_image: value.partner_image_file_name,
+  };
+  for (const [key, entry] of Object.entries(value)) {
+    if (key === 'images_base64' && Array.isArray(entry) && imageFileNames.length > 0) {
+      output[key] = await Promise.all(entry.map((image, index) => transform(image, seen, imageFileNames[index])));
+    } else {
+      output[key] = await transform(entry, seen, imageFileNameFields[key]);
+    }
+  }
   return output;
 }
 

@@ -548,7 +548,8 @@ export async function syncCmsMediaHandler(req, res) {
 
     for (const u of urls) {
       if (known.has(u)) continue;
-      const name = decodeURIComponent(u.split('/').pop() || 'image').slice(0, 200);
+      const storedName = decodeURIComponent(u.split('/').pop() || 'image').slice(0, 200);
+      const name = storedName.match(/^(.+)--[a-z0-9-]+\.[^.]+$/i)?.[1] || storedName;
       try {
         await pool.query(
           'INSERT IGNORE INTO khudii_media_metadata (url, title, alt_text, caption, trashed) VALUES (?, ?, ?, ?, 0)',

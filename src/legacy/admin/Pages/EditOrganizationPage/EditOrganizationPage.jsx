@@ -1020,12 +1020,15 @@ export default function EditOrganizationPage() {
     search_tags: "",
     youtube_video_url: "",
     introductory_image_base64: "",
+    introductory_image_file_name: "",
     partner_image: "",
+    partner_image_file_name: "",
     slug: "",
     meta_title: "",
     meta_description: "",
     meta_keywords: "",
     images_base64: [],
+    images_file_names: [],
     urls: [""],
     socials: {
       phone: "",
@@ -1191,12 +1194,15 @@ export default function EditOrganizationPage() {
           search_tags: org.search_tags || "",
           youtube_video_url: org.youtube_video_url || "",
           introductory_image_base64: introImageBase64, // Use the existing image
+          introductory_image_file_name: "",
           partner_image: partnerImageBase64, // Use the existing partner image
+          partner_image_file_name: "",
           slug: org.slug || "",
           meta_title: org.meta_title || "",
           meta_description: org.meta_description || "",
           meta_keywords: org.meta_keywords || "",
           images_base64: [],
+          images_file_names: [],
           urls: org.urls && org.urls.length > 0
             ? org.urls.map((url) => url ?? "")
             : [""],
@@ -1416,7 +1422,11 @@ export default function EditOrganizationPage() {
       }
 
       handleFileToBase64(file, (base64) => {
-        setForm({ ...form, introductory_image_base64: base64 });
+        setForm(prev => ({
+          ...prev,
+          introductory_image_base64: base64,
+          introductory_image_file_name: file.name,
+        }));
         setErrors(prev => ({ ...prev, introductory_image_base64: [] }));
       });
     }
@@ -1445,7 +1455,11 @@ export default function EditOrganizationPage() {
 
       // Use the dimension-checking function for partner_image
       handleFileToBase64WithDimensions(file, (base64) => {
-        setForm({ ...form, partner_image: base64 });
+        setForm(prev => ({
+          ...prev,
+          partner_image: base64,
+          partner_image_file_name: file.name,
+        }));
         setErrors(prev => ({ ...prev, partner_image: [] }));
       }, 'partner_image');
     }
@@ -1460,7 +1474,11 @@ export default function EditOrganizationPage() {
     });
 
     if (confirmed) {
-      setForm(prev => ({ ...prev, introductory_image_base64: "" }));
+      setForm(prev => ({
+        ...prev,
+        introductory_image_base64: "",
+        introductory_image_file_name: "",
+      }));
       setExistingIntroImage("");
       showSuccessAlert("Introductory image removed.");
     }
@@ -1475,7 +1493,11 @@ export default function EditOrganizationPage() {
     });
 
     if (confirmed) {
-      setForm(prev => ({ ...prev, partner_image: "" }));
+      setForm(prev => ({
+        ...prev,
+        partner_image: "",
+        partner_image_file_name: "",
+      }));
       setExistingPartnerImage("");
       showSuccessAlert("Partner image removed.");
     }
@@ -1508,12 +1530,14 @@ export default function EditOrganizationPage() {
 
     setImageOptimizationProgress({ completed: 0, total: validFiles.length });
     const optimizedImages = [];
+    const optimizedFileNames = [];
     const failures = [];
 
     try {
       for (const file of validFiles) {
         try {
           optimizedImages.push(await imageFileToDataUrl(file));
+          optimizedFileNames.push(file.name);
         } catch (error) {
           failures.push(`${file.name}: ${error.message}`);
         } finally {
@@ -1527,6 +1551,7 @@ export default function EditOrganizationPage() {
         setForm((prev) => ({
           ...prev,
           images_base64: [...prev.images_base64, ...optimizedImages],
+          images_file_names: [...prev.images_file_names, ...optimizedFileNames],
         }));
       }
       if (failures.length > 0) {
@@ -1556,8 +1581,10 @@ export default function EditOrganizationPage() {
   // Remove new image
   const removeNewImage = (index) => {
     const updated = [...form.images_base64];
+    const updatedFileNames = [...form.images_file_names];
     updated.splice(index, 1);
-    setForm({ ...form, images_base64: updated });
+    updatedFileNames.splice(index, 1);
+    setForm({ ...form, images_base64: updated, images_file_names: updatedFileNames });
   };
 
   // Handle socials
@@ -1924,7 +1951,11 @@ export default function EditOrganizationPage() {
                         <img src={form.introductory_image_base64} alt="Grid image preview" className="h-full w-full rounded-md object-contain" />
                         <button
                           type="button"
-                          onClick={() => setForm(prev => ({ ...prev, introductory_image_base64: "" }))}
+                          onClick={() => setForm(prev => ({
+                            ...prev,
+                            introductory_image_base64: "",
+                            introductory_image_file_name: "",
+                          }))}
                           title="Remove selected image"
                           aria-label="Remove selected grid image"
                           className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
@@ -1964,7 +1995,11 @@ export default function EditOrganizationPage() {
                         <img src={form.partner_image} alt="Partner image preview" className="h-full w-full rounded-md object-contain" />
                         <button
                           type="button"
-                          onClick={() => setForm(prev => ({ ...prev, partner_image: "" }))}
+                          onClick={() => setForm(prev => ({
+                            ...prev,
+                            partner_image: "",
+                            partner_image_file_name: "",
+                          }))}
                           title="Remove selected partner image"
                           aria-label="Remove selected partner image"
                           className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"

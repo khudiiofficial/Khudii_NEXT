@@ -448,6 +448,7 @@ export async function cmsSaveSettings(req,res){
 
 const EXTENSIONS=/\.(png|jpe?g|gif|webp|svg|avif|mp4|mov)$/i;
 const localPath=path.join(process.cwd(),'public');
+const mediaTitleFromStoredName = (name) => String(name).match(/^(.+)--[a-z0-9-]+\.[^.]+$/i)?.[1] || '';
 async function localMedia(){
   const found=[];
   async function scan(dir,prefix='',depth=0){if(depth>3)return;
@@ -470,7 +471,7 @@ export async function cmsGetMedia(req,res){
     const meta=new Map(rows.map(r=>[r.url,r]));
     const existing=await localMedia();
     try{const remote=await withFtp(c=>c.list());const base=(process.env.FTP_BASE_URL||'https://media.khudii.com').replace(/\/$/,'');
-      for(const f of remote){if(EXTENSIONS.test(f.name)&&!f.isDirectory) existing.push({url:base+'/'+encodeURIComponent(f.name),name:f.name,source:'uploads',size:f.size,modifiedAt:f.modifiedAt instanceof Date&&!Number.isNaN(f.modifiedAt.getTime())?f.modifiedAt.toISOString():null});}
+      for(const f of remote){if(EXTENSIONS.test(f.name)&&!f.isDirectory){const title=mediaTitleFromStoredName(f.name);existing.push({url:base+'/'+encodeURIComponent(f.name),name:f.name,source:'uploads',size:f.size,modifiedAt:f.modifiedAt instanceof Date&&!Number.isNaN(f.modifiedAt.getTime())?f.modifiedAt.toISOString():null,...(title?{title}:{})});}}
     }catch(e){console.error('[media FTP listing]',e.message);}
     const all=new Map();for(const m of existing)all.set(m.url,{...m,...meta.get(m.url)});
     for(const m of rows){if(!all.has(m.url))all.set(m.url,{url:m.url,name:decodeURIComponent(m.url.split('/').pop()||''),source:'referenced',size:null,...m});}
