@@ -1848,7 +1848,7 @@ export default function EditOrganizationPage() {
             </div>
 
             {/* SEO Fields */}
-            <div className="space-y-4">
+            {/* <div className="space-y-4">
               <h2 className="text-xl font-semibold text-gray-800 border-b pb-2">SEO Information</h2>
               
               <div>
@@ -1898,16 +1898,16 @@ export default function EditOrganizationPage() {
                 />
                 {renderErrors(errors.meta_keywords)}
               </div>
-            </div>
+            </div> */}
 
             {/* Images Section */}
             <div className="space-y-4">
               <h2 className="text-xl font-semibold text-gray-800 border-b pb-2">Images</h2>
               
-              {/* Introductory Image */}
+              {/* Grid Image */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Introductory Image *
+                  Grid Image *
                 </label>
                 <input 
                   type="file" 
