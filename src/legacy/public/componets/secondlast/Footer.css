@@ -68,7 +68,6 @@
   word-wrap: break-word;
   text-align: justify;     /*  looks more symmetrical */
   overflow-wrap: break-word;
-  hyphens: auto;
 }
 
 .contact-list {
@@ -372,7 +371,6 @@
       word-wrap: break-word;
   text-align: justify;     /*  looks more symmetrical */
   overflow-wrap: break-word;
-  hyphens: auto;
   width: auto;
    overflow: hidden;
   max-width: 100%;

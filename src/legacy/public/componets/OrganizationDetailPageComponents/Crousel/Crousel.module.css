@@ -122,7 +122,6 @@ width: 1000px;          /* 👈 limit width so text can break */
   text-align: justify;     /*  looks more symmetrical */
   word-wrap: break-word;
   overflow-wrap: break-word;
-  hyphens: auto;
   line-height: 1.6;
  
 }
