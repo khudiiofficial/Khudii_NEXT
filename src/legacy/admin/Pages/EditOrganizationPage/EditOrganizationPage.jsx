@@ -1949,7 +1949,7 @@ export default function EditOrganizationPage() {
               {/* Additional Images */}
               <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-800">Additional Images</h3>
+                  <h3 className="text-sm font-semibold text-slate-800">Org. Slider Images</h3>
                   <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
                     {form.images_base64.length}/10 new
                   </span>
@@ -1959,7 +1959,7 @@ export default function EditOrganizationPage() {
                   multiple
                   onChange={handleImagesChange}
                   accept={SUPPORTED_IMAGE_ACCEPT}
-                  aria-label="Choose additional images"
+                  aria-label="Org. Slider Images"
                   className="block w-full cursor-pointer text-xs text-slate-600"
                 />
                 <p className="mt-1 text-xs text-slate-500">Upload up to 10 additional WebP images.</p>
