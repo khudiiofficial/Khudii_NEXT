@@ -1,11 +1,14 @@
 'use client';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import SoulAtPeaceSection from '@/components/SoulAtPeaceSection';
+import { SOUL_AT_PEACE_KIND } from '@/lib/soul-at-peace';
 
 const asData = value => value && typeof value === 'object' ? (value.data && typeof value.data === 'object' ? value.data : value) : {};
 function SafeLink({ href, children, className }) { if (!href || !(typeof href === 'string' && (href.startsWith('/') && !href.startsWith('//') || /^https?:\/\//i.test(href)))) return null; return <Link href={href} className={className}>{children}</Link> }
 function Section({ section }) {
   const type = section.section_type, d = asData(section.payload), items = Array.isArray(d.items) ? d.items : [];
+  if (type === SOUL_AT_PEACE_KIND) return <SoulAtPeaceSection data={d} sectionId={section.section_key} />;
   const heading = d.heading || section.title;
   const isHero = ['hero', 'hero-banner', 'hero_banner'].includes(type), isFaq = ['faq', 'faqs'].includes(type);
   const isGrid = ['cards', 'feature-cards', 'features', 'gallery', 'logos', 'people', 'testimonials', 'stats', 'steps', 'timeline', 'video-grid', 'downloads', 'social-links'].includes(type);

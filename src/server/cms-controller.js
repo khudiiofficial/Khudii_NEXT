@@ -1,6 +1,7 @@
 import db from './admin-backend/Database/oldDB.js';
 import { validateFormSettings } from './form-settings-validation.js';
 import { CMS_PAGES, defaultSections, allowedPage, CMS_SECTION_TYPES } from '@/lib/cms-registry';
+import { SOUL_AT_PEACE_KIND, cleanSoulAtPeaceData, soulAtPeaceErrors, withSoulAtPeaceSection } from '@/lib/soul-at-peace';
 import { revalidatePath } from 'next/cache';
 import { adminRequestIp, recordAdminActivity } from './admin-observability.js';
 import { queryAskKhudii, buildDeepKnowledgePrompts, invalidateAskKhudiiCache } from './ask-khudii-engine.js';
@@ -28,7 +29,7 @@ export async function cmsGetPublicPage(req,res){
     if(!allowedPage(slug))return res.status(404).json({message:'Unknown public page'});
     await init();
     const [rows]=await sql.query('SELECT sections,revision FROM khudii_cms_pages WHERE slug=?',[slug]);
-    const sections=rows.length?parse(rows[0].sections,defaultSections(slug)):defaultSections(slug);
+    const sections=withSoulAtPeaceSection(slug,rows.length?parse(rows[0].sections,defaultSections(slug)):defaultSections(slug));
     return res.json({slug,sections:Array.isArray(sections)?sections.filter(s=>s.visible!==false):[],revision:rows[0]?.revision||0});
   }catch(e){return err(res,e);}
 }
@@ -38,13 +39,14 @@ export async function cmsGetPage(req,res) {
     if(!allowedPage(slug)) return res.status(404).json({message:'Unknown public page'});
     await init();
     const [rows] = await sql.query('SELECT sections,revision FROM khudii_cms_pages WHERE slug=?',[slug]);
-    return res.json({slug,sections:rows.length ? parse(rows[0].sections,defaultSections(slug)) : defaultSections(slug),revision:rows[0]?.revision || 0});
+    return res.json({slug,sections:withSoulAtPeaceSection(slug,rows.length ? parse(rows[0].sections,defaultSections(slug)) : defaultSections(slug)),revision:rows[0]?.revision || 0});
   } catch(e){return err(res,e);}
 }
 const cleanString = (s,n=10000) => String(s ?? '').slice(0,n);
 const cleanUrl = u => { const v=cleanString(u,2000).trim(); return !v || v.startsWith('/') && !v.startsWith('//') || /^https?:\/\//i.test(v) ? v : ''; };
 function validateSections(slug,sections){
   if(!Array.isArray(sections) || sections.length>150) throw new Error('Section list must contain no more than 150 items');
+  if(slug==='/' && sections.filter(s=>s?.kind===SOUL_AT_PEACE_KIND).length>1)throw new Error('The homepage can contain only one Soul at Peace section');
   const definitions = CMS_PAGES.find(p=>p.slug===slug)?.sections || [];
   const types = new Set(CMS_SECTION_TYPES.map(s=>s.kind));
   const ids = new Set();
@@ -58,6 +60,11 @@ function validateSections(slug,sections){
     const kind=original ? original.kind : cleanString(s.kind,35);
     if(!original && !types.has(kind)) throw new Error('Unknown section type');
     const d=s.data && typeof s.data==='object' && !Array.isArray(s.data) ? s.data : {};
+    if(kind===SOUL_AT_PEACE_KIND){
+      const errors=soulAtPeaceErrors(d);
+      if(Object.keys(errors).length) throw new Error(`${s.title || 'Soul at Peace'}: ${Object.values(errors)[0]}`);
+      return {id,source:'',kind,title:cleanString(s.title || kind,180),visible:s.visible!==false,data:cleanSoulAtPeaceData(d)};
+    }
     return {id,source:original?source:'',kind,title:cleanString(s.title || original?.title || kind,180),visible:s.visible!==false,data:{heading:cleanString(d.heading,250),subheading:cleanString(d.subheading,500),body:cleanString(d.body,25000),image:cleanUrl(d.image),imageAlt:cleanString(d.imageAlt,250),buttonText:cleanString(d.buttonText,100),buttonUrl:cleanUrl(d.buttonUrl),items:Array.isArray(d.items)?d.items.slice(0,40).map(item=>({title:cleanString(item?.title,250),description:cleanString(item?.description,1500),url:cleanUrl(item?.url),image:cleanUrl(item?.image),imageAlt:cleanString(item?.imageAlt,250)})):[]}};
   });
 }

@@ -5,6 +5,8 @@ import { CMS_PAGES, defaultSections } from '@/lib/cms-registry';
 import { youtubeVideoId } from '@/server/shared/youtube.js';
 import { trackKhudiiEvent } from '@/lib/analytics-client';
 import PodcastCollection from '@/components/podcast/PodcastCollection';
+import SoulAtPeaceSection from '@/components/SoulAtPeaceSection';
+import { SOUL_AT_PEACE_KIND } from '@/lib/soul-at-peace';
 
 const Crousel = dynamic(() => import('@/legacy/public/componets/crousel/Crousel'), { ssr: false });
 const DifferentOrganizations = dynamic(() => import('@/legacy/public/componets/DifferentOrganizations/DifferentOrganizations'), { ssr: false });
@@ -126,6 +128,7 @@ function CmsVideo({ url, title, sectionId }) {
 }
 function CmsAddedSection({ item }) {
   const d = item.data || {}, items = Array.isArray(d.items) ? d.items : [];
+  if (item.kind === SOUL_AT_PEACE_KIND) return <SoulAtPeaceSection data={d} sectionId={item.id} />;
   if (item.kind === 'divider') return <div data-khudii-section={item.id} aria-hidden="true" className="mx-auto my-10 max-w-7xl border-t border-slate-200" />;
   if (item.kind === 'podcast-grid') return <div data-khudii-section={item.id}><PodcastCollection heading={d.heading || 'Podcast episodes'} description={d.body || d.description || ''} limit={d.limit} selectedIds={d.selectedIds} showTitle={d.showTitle !== false && Boolean(d.heading)} showButton={d.showButton !== false && Boolean(d.buttonText)} buttonText={d.buttonText} buttonUrl={d.buttonUrl} /></div>;
   if (item.kind === 'carousel') return <div data-khudii-section={item.id}><Crousel /></div>;
@@ -193,14 +196,19 @@ export default function CmsPageLayout({ slug, children }) {
       fetch(`${base}/cms/v2/page?path=${encodeURIComponent(slug)}`, { cache: 'no-store' })
         .then(async r => r.ok ? r.json() : null)
         .then(result => {
-          if (!alive || !result?.data?.sections?.length) return;
-          setDynamicSections(result.data.sections.map((s, sIdx) => {
+          if (!alive || !Array.isArray(result?.data?.sections) || (!result.data.sections.length && !result.data.has_home_layout)) return;
+          let legacyIndex = 0;
+          setDynamicSections(result.data.sections.map((s) => {
             let source = s.source_key || '';
-            if (!source && definition) {
+            // The new independent block must never shift native positional fallback.
+            const nativeIndex = s.section_type === SOUL_AT_PEACE_KIND ? -1 : legacyIndex++;
+            if (!source && definition && s.section_type !== SOUL_AT_PEACE_KIND) {
               const byTitle = definition.sections.find(d => d.title?.toLowerCase() === s.title?.toLowerCase());
+              const oldKey = String(s.section_key || '').match(/^existing-(\d+)(?:-|$)/);
+              const slotIndex = oldKey ? Number(oldKey[1]) - 1 : nativeIndex;
               if (byTitle) source = byTitle.key;
-              else if ((s.section_type === 'existing' || String(s.section_key).includes('existing')) && definition.sections[sIdx]) {
-                source = definition.sections[sIdx].key;
+              else if ((s.section_type === 'existing' || String(s.section_key).includes('existing')) && definition.sections[slotIndex]) {
+                source = definition.sections[slotIndex].key;
               }
             }
             return {
@@ -240,6 +248,7 @@ export default function CmsPageLayout({ slug, children }) {
 
   const matched = new Set();
   const output = sections.filter(s => s.source === 'body' || s.visible !== false).map((s, sIdx) => {
+    if (s.kind === SOUL_AT_PEACE_KIND) return <CmsAddedSection key={s.id || sIdx} item={s} />;
     // 1. Try matching by key
     let idx = definition.sections.findIndex(d => d.key === s.source);
     // 2. Try matching by title

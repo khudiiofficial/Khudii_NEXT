@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { SOUL_AT_PEACE_KIND, withSoulAtPeaceRows } from '../../lib/soul-at-peace.js';
 import db from '../admin-backend/Database/oldDB.js';
 import { CmsError, fail, idValue, pathValue, publicNavigationTree, RESOURCE_DEFS, validatePayload } from './validation.js';
 
@@ -63,7 +64,12 @@ async function relationships(conn,resource,fields,original,id){
   }
   if(resource==='tabs' || resource==='sections'){
     const pageId=updated(fields,original,'page_id');
-    if(!pageId||!(await recordById(conn,collection('pages'),pageId)))fail(422,'page_missing','The selected page does not exist');
+    const page=pageId ? await recordById(conn,collection('pages'),pageId) : null;
+    if(!page)fail(422,'page_missing','The selected page does not exist');
+    if(resource==='sections' && page.path==='/' && updated(fields,original,'section_type')===SOUL_AT_PEACE_KIND){
+      const [duplicates]=await query(conn,'SELECT id FROM khudii_page_sections WHERE page_id=? AND section_type=? AND deleted_at IS NULL AND id<>? LIMIT 1',[pageId,SOUL_AT_PEACE_KIND,id||0]);
+      if(duplicates.length)fail(409,'duplicate_soul_at_peace','The homepage already has a Soul at Peace section. Edit that section instead.');
+    }
     if(resource==='tabs'){
       const parent=updated(fields,original,'parent_tab_id');
       if(parent){const row=await recordById(conn,def,parent);if(!row||row.page_id!==pageId)fail(422,'parent_mismatch','Parent tab must belong to the same page');}
@@ -144,6 +150,10 @@ export const deleteV2 = safeHandler(async(req,res)=>{
   const resource=req.params.resource,def=collection(resource);await permitted(req,def.write);originCheck(req);
   const id=idValue(req.params.id,false),conn=await pool.getConnection();let before;
   try{await conn.beginTransaction();before=await recordById(conn,def,id,true);if(!before)fail(404,'not_found','Record not found');
+    if(resource==='sections' && before.section_type===SOUL_AT_PEACE_KIND){
+      const page=await recordById(conn,collection('pages'),before.page_id);
+      if(page?.path==='/')fail(422,'default_section','Use the visibility switch to hide the homepage Soul at Peace section.');
+    }
     if(resource==='navigation') {
       await query(conn, `UPDATE ${def.table} SET parent_id=? WHERE parent_id=? AND deleted_at IS NULL`, [before.parent_id || null, id]);
     }
@@ -178,9 +188,14 @@ export async function findPublishedPage(path){
   const [[page]]=await pool.query("SELECT * FROM khudii_site_pages WHERE path=? AND status='published' AND deleted_at IS NULL LIMIT 1",[cleanPath]);
   if(!page)return null;
   const [tabs]=await pool.query('SELECT * FROM khudii_page_tabs WHERE page_id=? AND is_published=1 AND deleted_at IS NULL ORDER BY sort_order,id',[page.id]);
-  const [sections]=await pool.query('SELECT * FROM khudii_page_sections WHERE page_id=? AND is_published=1 AND deleted_at IS NULL ORDER BY sort_order,id',[page.id]);
+  // For the homepage, check hidden records before inserting the backward-compatible default.
+  // Never return unpublished content to the public API.
+  const [sectionRows]=await pool.query(cleanPath==='/'
+    ? 'SELECT * FROM khudii_page_sections WHERE page_id=? AND deleted_at IS NULL ORDER BY sort_order,id'
+    : 'SELECT * FROM khudii_page_sections WHERE page_id=? AND is_published=1 AND deleted_at IS NULL ORDER BY sort_order,id',[page.id]);
+  const sections=withSoulAtPeaceRows(cleanPath,sectionRows).filter(row=>Number(row.is_published)===1);
   const [[seo]]=await pool.query("SELECT * FROM khudii_page_seo WHERE entity_type='page' AND path=? AND deleted_at IS NULL LIMIT 1",[cleanPath]);
-  return {...page,tabs,sections:sections.map(row=>({...row,payload:clean(row.payload)||{}})),seo:seo||null};
+  return {...page,tabs,sections:sections.map(row=>({...row,payload:clean(row.payload)||{}})),seo:seo||null,...(cleanPath==='/' ? {has_home_layout:sectionRows.length>0} : {})};
 }
 export const publicV2Page = safeHandler(async(req,res)=>{
   const page=await findPublishedPage(req.query.path||'/');

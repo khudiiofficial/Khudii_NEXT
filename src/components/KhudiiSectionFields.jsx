@@ -1,6 +1,8 @@
 'use client';
 import {useMemo, useState} from 'react';
 import {ImagePlus, Plus, Trash2, Code2, Layers} from 'lucide-react';
+import SoulAtPeaceFields from '@/components/admin/SoulAtPeaceFields';
+import { SOUL_AT_PEACE_KIND, soulAtPeaceData } from '@/lib/soul-at-peace';
 const field='w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#02236E] focus:ring-2 focus:ring-blue-100';
 const itemKinds=['cards','faq','gallery','logos','people','stats','steps','timeline','video-grid','downloads','social-links'];
 export default function KhudiiSectionFields({value,sectionType,onChange}) {
@@ -8,6 +10,7 @@ export default function KhudiiSectionFields({value,sectionType,onChange}) {
   const source=useMemo(()=>{if(typeof value==='string'){try{return JSON.parse(value)}catch{return null}}return value&&typeof value==='object'?value:{}},[value]);
   const data=source?.data&&typeof source.data==='object'?source.data:source||{};
   const update=(key,next)=>onChange({...source,data:{...data,[key]:next}});
+  if(sectionType===SOUL_AT_PEACE_KIND && source) return <div className="md:col-span-2"><SoulAtPeaceFields data={data} onChange={(key,next)=>onChange({...source,data:{...soulAtPeaceData(data),[key]:next}})}/></div>;
   const updateItem=(index,key,next)=>{const items=[...(Array.isArray(data.items)?data.items:[])];items[index]={...items[index],[key]:next};update('items',items)};
   const renderField=(label,name,rows)=><label className="space-y-1.5"><span className="text-xs font-semibold text-slate-700">{label}</span>{rows?<textarea value={data[name]||''} rows={rows} onChange={e=>update(name,e.target.value)} className={field}/>:<input value={data[name]||''} onChange={e=>update(name,e.target.value)} className={field}/>}</label>;
   return <div className="space-y-4 md:col-span-2 rounded-2xl border border-blue-100 bg-blue-50/30 p-4">

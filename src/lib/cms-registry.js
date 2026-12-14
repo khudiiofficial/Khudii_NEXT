@@ -1,3 +1,5 @@
+import { SOUL_AT_PEACE_KIND, SOUL_AT_PEACE_TITLE, withSoulAtPeaceSection } from './soul-at-peace.js';
+
 /** Public route audit. Keys are stable content slots, not DOM selectors. */
 const section = (key, title, editor = '', kind = 'existing') => ({ key, title, editor, kind });
 export const CMS_PAGES = [
@@ -29,6 +31,7 @@ export const CMS_PAGES = [
   { slug:'@global',title:'Global Header & Footer',sections:[section('topbar','Top bar announcements','Topbar'),section('navigation','Navbar menu, branding and links','footer'),section('body','Main public page content (required)','contentAdmin'),section('footer','Footer sections, contact & social links','footer'),section('forms','Shared form labels and validation','form-enquiries','form')] },
 ];
 export const CMS_SECTION_TYPES = [
+  {kind:SOUL_AT_PEACE_KIND,title:SOUL_AT_PEACE_TITLE,group:'Content',description:'Centered logo, community description, photograph and two stacked action buttons'},
   {kind:'richtext',title:'Rich text / article',group:'Content',description:'Article heading, text, image and optional action'},
   {kind:'hero',title:'Hero banner',group:'Highlights',description:'Large heading, background, supporting text and action'},
   {kind:'carousel',title:'Hero Sliders / Carousel',group:'Connected content',description:'Live active banner slides from database (Homepage Sliders)'},
@@ -55,5 +58,5 @@ export const CMS_SECTION_TYPES = [
   {kind:'notice',title:'Announcement / notice',group:'Highlights',description:'Notice or alert text with optional button'},
   {kind:'divider',title:'Spacer / divider',group:'Layout',description:'Separate sections without extra content'},
 ];
-export const defaultSections = (slug) => (CMS_PAGES.find(p=>p.slug===slug)?.sections || []).map(s=>({id:s.key,source:s.key,kind:s.kind, title:s.title, visible:true, data:{}}));
+export const defaultSections = (slug) => withSoulAtPeaceSection(slug, (CMS_PAGES.find(p=>p.slug===slug)?.sections || []).map(s=>({id:s.key,source:s.key,kind:s.kind, title:s.title, visible:true, data:{}})));
 export const allowedPage = slug => CMS_PAGES.some(p=>p.slug===slug);

@@ -1,3 +1,5 @@
+import { SOUL_AT_PEACE_KIND, soulAtPeaceErrors, cleanSoulAtPeaceData } from '../../lib/soul-at-peace.js';
+
 export class CmsError extends Error {
   constructor(status, code, message, fields) {
     super(message);
@@ -81,7 +83,12 @@ export function validatePayload(resource, payload, mode='create') {
   }
   if(resource==='sections' && out.payload){
     const data=payload.payload?.data||payload.payload;
-    if(data && typeof data==='object'){
+    if(out.section_type===SOUL_AT_PEACE_KIND){
+      const errors=soulAtPeaceErrors(data);
+      if(Object.keys(errors).length)fail(422,'invalid_soul_at_peace',Object.values(errors)[0],errors);
+      out.payload=JSON.stringify({data:cleanSoulAtPeaceData(data)});
+    }
+    else if(data && typeof data==='object'){
       for(const key of ['image','buttonUrl'])if(data[key]){
         const raw=data[key];if(typeof raw!=='string'||!(raw.startsWith('/')&&!raw.startsWith('//')||safeExternal(raw)))fail(422,'invalid_section_link',`Invalid section ${key}`);
       }

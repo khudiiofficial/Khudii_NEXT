@@ -34,6 +34,8 @@ import Toast from '@/components/ui/Toast';
 import SeoCenterModal from '@/components/admin/SeoCenterModal';
 import ImageUploadWidget from '@/components/admin/ImageUploadWidget';
 import { CMS_PAGES, defaultSections } from '@/lib/cms-registry';
+import SoulAtPeaceFields from '@/components/admin/SoulAtPeaceFields';
+import { SOUL_AT_PEACE_KIND, SOUL_AT_PEACE_TITLE, SOUL_AT_PEACE_DEFAULTS, soulAtPeaceData, soulAtPeaceErrors, cleanSoulAtPeaceData, withSoulAtPeaceRows } from '@/lib/soul-at-peace';
 
 const API = process.env.NEXT_PUBLIC_BACKEND_PATH || '/api-app';
 
@@ -140,6 +142,7 @@ const SECTION_CATALOG = [
       { kind: 'cards', title: 'Success Stories', description: 'Impact stories carousel showcasing verified beneficiaries and transformation milestones.' },
       { kind: 'logos', title: 'Featured Organizations', description: 'Verified partner NGOs and welfare foundation cards.' },
       { kind: 'cards', title: 'News & Events', description: 'Upcoming welfare drives, community events, and social sector news.' },
+      { kind: SOUL_AT_PEACE_KIND, title: SOUL_AT_PEACE_TITLE, description: 'Centered Urdu artwork, description, two stacked red buttons and a community photograph.', defaultData: SOUL_AT_PEACE_DEFAULTS },
       { kind: 'logos', title: 'Partners & Certifications', description: 'Accreditation seals, verified partners, and governance certifications.' },
       { kind: 'cards', title: 'Latest Blogs', description: 'Editorial thought leadership articles with reading time and author tag.' },
       { kind: 'article', title: 'Facebook Feed', description: 'Social community updates and interactive public notices.' },
@@ -845,16 +848,31 @@ function PageEditorContent() {
             cache: 'no-store',
           });
           const secJson = await secRes.json();
-          if (secJson.success && Array.isArray(secJson.data) && secJson.data.length > 0) {
-            const mapped = secJson.data.map((s) => ({
-              id: String(s.id),
-              dbId: s.id,
-              revision: Number(s.revision || 1),
-              kind: s.section_type || 'article',
-              title: s.title || 'Section',
-              visible: Boolean(s.is_published),
-              data: s.payload?.data || (typeof s.payload === 'object' ? s.payload : newSectionData()),
-            }));
+          if (!secRes.ok || !secJson.success || !Array.isArray(secJson.data)) {
+            throw new Error(secJson.error?.message || 'Unable to load page sections.');
+          }
+          if (secJson.data.length > 0) {
+            const mapped = withSoulAtPeaceRows(p.path, secJson.data).map((s) => {
+              let payload = s.payload;
+              if (typeof payload === 'string') {
+                try { payload = JSON.parse(payload); } catch { payload = {}; }
+              }
+              const data = payload?.data || (payload && typeof payload === 'object' ? payload : newSectionData());
+              const definition = CMS_PAGES.find(t => t.slug === p.path);
+              const inferredSource = definition?.sections.find(slot => slot.title.toLowerCase() === String(s.title || '').toLowerCase())?.key;
+              return {
+                id: s.id != null ? String(s.id) : s.section_key,
+                dbId: s.id,
+                sectionKey: s.section_key,
+                source: s.source_key || (s.section_type === 'existing' ? inferredSource : '') || '',
+                tabId: s.tab_id ?? null,
+                revision: s.id != null ? Number(s.revision || 1) : undefined,
+                kind: s.section_type || 'article',
+                title: s.title || 'Section',
+                visible: Number(s.is_published) === 1,
+                data: s.section_type === SOUL_AT_PEACE_KIND ? soulAtPeaceData(data) : data,
+              };
+            });
             setSections(mapped);
             setDeletedSectionDbIds([]);
 
@@ -878,7 +896,16 @@ function PageEditorContent() {
           } else {
             const tpl = CMS_PAGES.find((t) => t.slug === p.path || t.slug === `/${p.slug}`);
             if (tpl) {
-              setSections(defaultSections(tpl.slug));
+              let initialSections = defaultSections(tpl.slug);
+              if (tpl.slug === '/') {
+                try {
+                  const templateRes = await fetch(`${API}/admin/cms/page?slug=${encodeURIComponent(tpl.slug)}`, { headers: { 'x-khudii-surface': 'admin' }, credentials: 'include', cache: 'no-store' });
+                  const template = await templateRes.json();
+                  if (templateRes.ok && Array.isArray(template.sections)) initialSections = template.sections;
+                } catch { /* A new database layout can use registered defaults. */ }
+              }
+              setSections(initialSections);
+              setDeletedSectionDbIds([]);
             }
           }
 
@@ -929,9 +956,10 @@ function PageEditorContent() {
               credentials: 'include',
             });
             const json = await res.json();
-            if (json.success && Array.isArray(json.data?.sections)) {
-              setSections(json.data.sections);
-            }
+            if (!res.ok || !Array.isArray(json.sections)) throw new Error(json.message || 'Unable to load template sections.');
+            setSections(json.sections);
+            setDeletedSectionDbIds([]);
+            setPageInfo(prev => ({ ...prev, revision: Number(json.revision ?? 0) }));
           }
         }
       } catch (err) {
@@ -965,6 +993,10 @@ function PageEditorContent() {
 
   const handleDeleteSection = (secId) => {
     const sec = sections.find((s) => s.id === secId);
+    if (pageInfo.path === '/' && sec?.kind === SOUL_AT_PEACE_KIND) {
+      showToast('Use the visibility switch to hide the homepage Soul at Peace section.', 'error');
+      return;
+    }
     setConfirmConfig({
       title: 'Delete Section?',
       message: `Are you sure you want to remove "${sec?.title || 'this section'}"?`,
@@ -982,6 +1014,15 @@ function PageEditorContent() {
   };
 
   const handleAddSectionFromCatalog = (catItem) => {
+    if (catItem.kind === SOUL_AT_PEACE_KIND && pageInfo.path === '/') {
+      const existing = sections.find(s => s.kind === SOUL_AT_PEACE_KIND);
+      if (existing) {
+        setEditingSectionId(existing.id);
+        setCatalogOpen(false);
+        showToast('Soul at Peace is already in this page. Edit its existing fields.');
+        return;
+      }
+    }
     setDirty(true);
     const newSec = {
       id: newSectionId(),
@@ -1004,6 +1045,7 @@ function PageEditorContent() {
         selectedIds: catItem.defaultData?.selectedIds || [],
       },
     };
+    if (catItem.kind === SOUL_AT_PEACE_KIND) newSec.data = { ...SOUL_AT_PEACE_DEFAULTS };
     setSections((prev) => [...prev, newSec]);
     setEditingSectionId(newSec.id);
     setCatalogOpen(false);
@@ -1093,6 +1135,16 @@ function PageEditorContent() {
       return;
     }
 
+    for (const sec of sections) {
+      if (sec.kind !== SOUL_AT_PEACE_KIND) continue;
+      const errors = soulAtPeaceErrors(sec.data);
+      if (Object.keys(errors).length) {
+        setActiveTab('sections');
+        setEditingSectionId(sec.id);
+        showToast(`Soul at Peace: ${Object.values(errors)[0]}`, 'error');
+        return;
+      }
+    }
     setSaving(true);
     const saveStatus = isDraft ? 'draft' : 'published';
     try {
@@ -1112,6 +1164,7 @@ function PageEditorContent() {
         });
         const json = await res.json();
         if (!res.ok || json.success === false) throw new Error(json.message || 'Save failed');
+        setPageInfo(prev => ({ ...prev, revision: Number(json.revision ?? prev.revision) }));
         setDirty(false);
         showToast('Page layout changes saved successfully');
       } else {
@@ -1191,10 +1244,12 @@ function PageEditorContent() {
             const sec = sections[i];
             const secPayload = {
               page_id: Number(savedPageId),
-              section_key: `${sec.kind}-${i + 1}-${savedPageId}`,
+              section_key: sec.sectionKey || `section-${sec.id}`.toLowerCase(),
+              source_key: sec.source || null,
+              tab_id: sec.tabId ?? null,
               section_type: sec.kind,
               title: sec.title || `Section ${i + 1}`,
-              payload: { data: sec.data },
+              payload: { data: sec.kind === SOUL_AT_PEACE_KIND ? cleanSoulAtPeaceData(sec.data) : sec.data },
               is_published: Boolean(sec.visible !== false),
               sort_order: i + 1,
             };
@@ -1208,9 +1263,9 @@ function PageEditorContent() {
                 body: JSON.stringify({ ...secPayload, force: true }),
               });
               const secJson = await secRes.json();
-              if (secJson.success && secJson.data?.revision) {
-                sec.revision = secJson.data.revision;
-              }
+              if (!secRes.ok || !secJson.success) throw new Error(secJson.error?.message || secJson.message || `Unable to save ${sec.title}.`);
+              const saved = secJson.data;
+              setSections(prev => prev.map(s => s.id === sec.id ? { ...s, sectionKey: saved?.section_key || secPayload.section_key, revision: saved?.revision || s.revision } : s));
             } else {
               const res = await fetch(`${API}/admin/v2/sections`, {
                 method: 'POST',
@@ -1219,10 +1274,8 @@ function PageEditorContent() {
                 body: JSON.stringify(secPayload),
               });
               const json = await res.json();
-              if (json.success && json.data?.id) {
-                sec.dbId = json.data.id;
-                sec.revision = json.data.revision || 1;
-              }
+              if (!res.ok || !json.success || !json.data?.id) throw new Error(json.error?.message || json.message || `Unable to create ${sec.title}.`);
+              setSections(prev => prev.map(s => s.id === sec.id ? { ...s, dbId: json.data.id, sectionKey: json.data.section_key || secPayload.section_key, revision: json.data.revision || 1 } : s));
             }
           }
 
@@ -2014,21 +2067,26 @@ function PageEditorContent() {
                             <button
                               type="button"
                               onClick={() => setEditingSectionId(isExpanded ? null : sec.id)}
-                              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer border ${
+                              title={isExpanded ? 'Close section editor' : 'Edit section'}
+                              aria-label={`${isExpanded ? 'Close editor for' : 'Edit'} ${sec.title}`}
+                              aria-expanded={isExpanded}
+                              className={`inline-flex h-8 w-8 items-center justify-center rounded-xl transition-colors cursor-pointer border ${
                                 isExpanded
                                   ? 'bg-[#02236E] text-white border-[#02236E]'
                                   : 'bg-blue-50 text-[#02236E] border-blue-200 hover:bg-blue-100'
                               }`}
                             >
-                              {isExpanded ? 'Close' : '✎'}
+                              {isExpanded ? <X size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
                             </button>
 
                             {/* Delete Button */}
                             <button
                               type="button"
                               onClick={() => handleDeleteSection(sec.id)}
-                              className="p-1.5 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition-colors cursor-pointer"
-                              title="Delete Section"
+                              disabled={pageInfo.path === '/' && sec.kind === SOUL_AT_PEACE_KIND}
+                              className="p-1.5 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
+                              title={pageInfo.path === '/' && sec.kind === SOUL_AT_PEACE_KIND ? 'Use visibility switch to hide this homepage section' : 'Delete Section'}
+                              aria-label={`Delete ${sec.title}`}
                             >
                               <Trash2 size={13} />
                             </button>
@@ -2047,6 +2105,9 @@ function PageEditorContent() {
                               />
                             )}
 
+                            {sec.kind === SOUL_AT_PEACE_KIND ? (
+                              <SoulAtPeaceFields data={sec.data} onChange={(key, value) => updateSectionData(sec.id, key, value)} />
+                            ) : (
                             <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-4">
                               <span className="text-[11px] font-bold text-[#02236E] uppercase tracking-wider flex items-center gap-1.5">
                                 ✏️ SECTION HEADING & CONTENT
@@ -2149,6 +2210,8 @@ function PageEditorContent() {
                                 </div>
                               </div>
                             </div>
+
+                            )}
 
                             {/* Repeatable Items (Cards, FAQ, Logos, Stats, Steps) */}
                             {['cards', 'gallery', 'logos', 'people', 'stats', 'steps', 'timeline', 'downloads'].includes(sec.kind) || (sec.kind === 'faq' && sec.data?.source === 'manual') ? (
