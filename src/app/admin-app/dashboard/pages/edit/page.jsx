@@ -33,8 +33,12 @@ import ConfirmModal from '@/components/ui/ConfirmModal';
 import Toast from '@/components/ui/Toast';
 import SeoCenterModal from '@/components/admin/SeoCenterModal';
 import BannerSelection from '@/components/admin/BannerSelection';
+import SoulAtPeaceFields from '@/components/admin/SoulAtPeaceFields';
+import FloodsBannerFields from '@/components/admin/FloodsBannerFields';
 import {fromV2,reconcileSections,isCarousel,nativeSlot} from '@/lib/cms-section-reconciliation';
 import { CMS_PAGES, defaultSections } from '@/lib/cms-registry';
+import { SOUL_AT_PEACE_KIND, SOUL_AT_PEACE_DEFAULTS, cleanSoulAtPeaceData } from '@/lib/soul-at-peace';
+import { FLOODS_BANNER_KIND, FLOODS_BANNER_DEFAULTS, cleanFloodsBannerData } from '@/lib/floods-banner';
 
 const API = process.env.NEXT_PUBLIC_BACKEND_PATH || '/api-app';
 
@@ -139,8 +143,10 @@ const SECTION_CATALOG = [
       { kind: 'image-text', title: 'Welcome & Introduction', description: 'Split 2-column introductory story with trust badge and mission preview.' },
       { kind: 'article', title: 'Vision & Mission', description: 'Organizational philosophy, core values, and community commitment manifesto.' },
       { kind: 'cards', title: 'Success Stories', description: 'Impact stories carousel showcasing verified beneficiaries and transformation milestones.' },
+      { kind: FLOODS_BANNER_KIND, title: 'Floods in Pakistan', description: 'Fixed-background relief banner with heading, message, and Donate Now button.', defaultData: { ...FLOODS_BANNER_DEFAULTS } },
       { kind: 'logos', title: 'Featured Organizations', description: 'Verified partner NGOs and welfare foundation cards.' },
       { kind: 'cards', title: 'News & Events', description: 'Upcoming welfare drives, community events, and social sector news.' },
+      { kind: SOUL_AT_PEACE_KIND, title: 'Soul at Peace', description: 'Nafs-e-Mutmainna logo, mission text, community photo, and action buttons.', defaultData: { ...SOUL_AT_PEACE_DEFAULTS } },
       { kind: 'logos', title: 'Partners & Certifications', description: 'Accreditation seals, verified partners, and governance certifications.' },
       { kind: 'cards', title: 'Latest Blogs', description: 'Editorial thought leadership articles with reading time and author tag.' },
       { kind: 'article', title: 'Facebook Feed', description: 'Social community updates and interactive public notices.' },
@@ -946,7 +952,7 @@ function PageEditorContent() {
       kind: catItem.kind,
       title: catItem.title,
       visible: true,
-      data: {
+      data: catItem.kind === SOUL_AT_PEACE_KIND ? { ...SOUL_AT_PEACE_DEFAULTS, ...(catItem.defaultData || {}) } : catItem.kind === FLOODS_BANNER_KIND ? { ...FLOODS_BANNER_DEFAULTS, ...(catItem.defaultData || {}) } : {
         heading: catItem.defaultData?.heading ?? catItem.title,
         showTitle: catItem.defaultData?.showTitle !== false,
         subheading: catItem.defaultData?.subheading || '',
@@ -1145,7 +1151,7 @@ function PageEditorContent() {
               tab_id: sec.tabId || null,
               section_type: sec.kind,
               title: sec.title || `Section ${i + 1}`,
-              payload: { data: sec.data },
+              payload: { data: sec.kind === SOUL_AT_PEACE_KIND ? cleanSoulAtPeaceData(sec.data) : sec.kind === FLOODS_BANNER_KIND ? cleanFloodsBannerData(sec.data) : sec.data },
               is_published: Boolean(sec.visible !== false),
               sort_order: i + 1,
             };
@@ -1659,7 +1665,7 @@ function PageEditorContent() {
                               />
                             )}
 
-                            {isCarousel(sec) ? <BannerSelection value={sec.data?.bannerIds} onChange={v=>updateSectionData(sec.id,'bannerIds',v)}/> : ['existing','form'].includes(sec.kind) && sec.source ? <div className="rounded-xl border bg-white p-4 text-sm"><p>Native frontend component. Use its connected content editor to update content, or use the visibility and order controls above.</p>{CMS_PAGES.find(p=>p.slug===pageInfo.path)?.sections.find(d=>d.key===sec.source)?.editor&&<Link className="underline text-[#02236E]" href={`/admin-app/dashboard/${CMS_PAGES.find(p=>p.slug===pageInfo.path).sections.find(d=>d.key===sec.source).editor}`}>Open content editor</Link>}</div> : <>
+                            {sec.kind === SOUL_AT_PEACE_KIND ? <SoulAtPeaceFields data={sec.data} onChange={(k, v) => updateSectionData(sec.id, k, v)} /> : sec.kind === FLOODS_BANNER_KIND ? <FloodsBannerFields data={sec.data} onChange={(k, v) => updateSectionData(sec.id, k, v)} /> : isCarousel(sec) ? <BannerSelection value={sec.data?.bannerIds} onChange={v=>updateSectionData(sec.id,'bannerIds',v)}/> : ['existing','form'].includes(sec.kind) && sec.source ? <div className="rounded-xl border bg-white p-4 text-sm"><p>Native frontend component. Use its connected content editor to update content, or use the visibility and order controls above.</p>{CMS_PAGES.find(p=>p.slug===pageInfo.path)?.sections.find(d=>d.key===sec.source)?.editor&&<Link className="underline text-[#02236E]" href={`/admin-app/dashboard/${CMS_PAGES.find(p=>p.slug===pageInfo.path).sections.find(d=>d.key===sec.source).editor}`}>Open content editor</Link>}</div> : <>
                             <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-4">
                               <span className="text-[11px] font-bold text-[#02236E] uppercase tracking-wider flex items-center gap-1.5">
                                 ✏️ SECTION HEADING & CONTENT

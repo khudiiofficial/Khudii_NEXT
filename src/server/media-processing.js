@@ -71,7 +71,10 @@ export async function processMediaImage(req,res){
    await fs.writeFile(localFullPath,result);
   }
   await db.promise().execute('UPDATE khudii_media_metadata SET byte_size=? WHERE url=?',[result.length,url]).catch(()=>{});
-  try{await db.promise().execute('INSERT INTO khudii_media_processing_logs (media_url,operation,before_bytes,after_bytes,original_width,original_height,backup_file) VALUES (?,?,?,?,?,?,?)',[url,operation,original.length,result.length,meta.width,meta.height,backup]);}catch(error){console.error('[media audit]',error?.code||error?.message)}
+  try{
+    await db.promise().execute('CREATE TABLE IF NOT EXISTS khudii_media_processing_logs (id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY, media_url VARCHAR(768) NOT NULL, operation VARCHAR(32) NOT NULL, before_bytes INT UNSIGNED NOT NULL, after_bytes INT UNSIGNED NOT NULL, original_width INT UNSIGNED DEFAULT NULL, original_height INT UNSIGNED DEFAULT NULL, backup_file VARCHAR(255) DEFAULT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)');
+    await db.promise().execute('INSERT INTO khudii_media_processing_logs (media_url,operation,before_bytes,after_bytes,original_width,original_height,backup_file) VALUES (?,?,?,?,?,?,?)',[url,operation,original.length,result.length,meta.width,meta.height,backup]);
+  }catch(error){console.error('[media audit]',error?.code||error?.message)}
   res.set('Cache-Control','no-store');return res.json({success:true,skipped:false,before:original.length,after:result.length,width:meta.width,height:meta.height,backup});
  }catch(e){console.error('[media processing]',e?.message);return res.status(503).json({message:'Image processing failed; check storage permissions, image format, or availability'});}finally{client?.close()}
 }

@@ -333,54 +333,6 @@ const SuccessStories = ({
             ))}
           </div>
         </div>
-
-        {/* Hero Section with improved accessibility */}
-        <div style={{
-          backgroundImage: `url(${item.image_path})`,
-          backgroundSize: 'cover',
-          backgroundRepeat: 'no-repeat',
-          backgroundAttachment: 'fixed',
-          backgroundPosition: 'center',
-        }} className={`${styles.class5}`}>
-          <div className={`${styles.class6} flex lg:items-center lg:justify-center`}>
-            <div className={styles.sample}>
-              <div className={`${styles.newparent} flex flex-cols-1 sm:flex-cols-1 md:flex-cols-1 lg:flex-cols-2`}>
-                <div className="w-full px-[5%] items-center justify-center lg:px-0">
-                  <div className="max-w-[1280px] mx-auto">
-                    <div className="grid grid-cols-1 lg:grid-cols-[60%_40%]">
-                      <div className="py-6 lg:py-8 flex flex-col gap-3">
-                        <h3 className={`${styles.title_flood} text-white lg:text-[32px] md:text-2xl text-xl font-bold mb-2 md:mb-4 text-left lg:text-left flex-wrap`}>
-                          {item.title}
-                        </h3>
-                        <p className={`${styles.desp_flood} text-white lg:text-[25px] md:text-lg text-base leading-relaxed mb-4 md:mb-6 text-left lg:text-left`}>
-                          {item.description}
-                        </p>
-
-                        {/* Donate Button with proper accessible name */}
-                        <div className="text-center md:text-right lg:text-left">
-                          <button
-                            className="bg-[#CC0000] rounded-[25px] text-white font-semibold py-3 px-6 flex items-center justify-center gap-2 shadow-md hover:shadow-lg transition-all duration-300 min-h-[44px] min-w-[44px]"
-                            aria-label="Donate Now to support our cause"
-                          >
-                            <Link
-                              to="/donate-now/"
-                              className="flex items-center gap-2"
-                              aria-label="Go to donation page"
-                            >
-                              Donate Now
-                              <i className="fa-solid fa-hands-praying" aria-hidden="true"></i>
-                            </Link>
-                          </button>
-                        </div>
-                      </div>
-                      <div className="hidden lg:block" aria-hidden="true"></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </>
   )

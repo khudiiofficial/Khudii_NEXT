@@ -790,69 +790,6 @@ const Events = () => {
             </div>
           ))}
         </div>
-
-        {/* Nasf e Mutmainna Img */}
-        {items?.imagepath1?.trim() ? (
-          <div className="max-w-[3/4] lg:col-span-1 order-1 lg:order-2 flex justify-center lg:mt-6">
-            <img
-              src={items.imagepath1}
-              alt="Community welfare distribution supported by Edhi Foundation on Khudii"
-              className="w-full max-w-[500px] h-auto duration-500"
-              loading="lazy"
-            />
-          </div>
-        ) : null}
-
-        {/* CTA Section */}
-        <div className={`max-w-[1280px] mx-auto px-4 sm:px-2 ${isVisible ? 'animate-fade-in-up' : ''} transition-opacity duration-700`}>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-4 items-center">
-
-            {/* Text Content */}
-            <div className="max-w-[100%] lg:col-span-1 order-2 lg:order-1">
-              <div className="bg-gradient-to-r from-gray-50 to-white p-5 sm:p-6 md:p-4 rounded-xl border-l-5 border-[#E3001C] shadow-sm hover:shadow-md transition-shadow duration-300">
-                <p className="sm:text-xl md:text-2xl lg:text-3xl font-light text-[#222222] leading-relaxed mb-3 break-words text-justify">
-                  {items.description}
-                </p>
-                <div className="flex flex-row xs:flex-row gap-3 sm:gap-4 justify-center xs:justify-start">
-                  <Link to="/contribute-your-story/">
-                    <button
-                      className={`${styles.event_btn1} text-white px-5 py-3 sm:px-6 sm:py-3.5 rounded-full font-medium hover:from-[#FF6B6B] hover:to-[#E3001C] transform hover:scale-[1.03] transition-all duration-300 shadow hover:shadow-md whitespace-nowrap`}
-                      aria-label="Contribute your story"
-                    >
-                      <span className="text-sm sm:text-base">Contribute your Story</span>
-                      <svg className="w-4 h-4 sm:w-4.5 sm:h-4.5 ml-1.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-                      </svg>
-                    </button>
-                  </Link>
-                  <Link to="/donate-now/">
-                    <button
-                      className={`${styles.event_btn2} text-white px-5 py-3 sm:px-6 sm:py-3.5 rounded-full font-medium hover:from-[#3B82F6] hover:to-[#022279] transform hover:scale-[1.03] transition-all duration-300 shadow hover:shadow-md whitespace-nowrap`}
-                      aria-label="Donate Now"
-                    >
-                      <span className="text-sm sm:text-base">Donate Now</span>
-                      <svg className="w-4 h-4 sm:w-4.5 sm:h-4.5 ml-1.5 inline" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                      </svg>
-                    </button>
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            {/* Image */}
-            {items?.imagepath2?.trim() ? (
-              <div className="lg:col-span-1 order-1 lg:order-2 flex justify-center">
-                <img
-                  src={items.imagepath2}
-                  alt="Grassroots humanitarian medical and humanitarian relief outreach showcase"
-                  className="w-full max-w-[450px] h-auto rounded-xl shadow-md transform hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                />
-              </div>
-            ) : null}
-          </div>
-        </div>
       </div>
 
       {/* ── YouTube Popup Modal ── */}

@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { confirmDialog, alertNotice } from '@/lib/dialogs';
+import { optimizeImageFile, isSupportedImageFile } from '@/lib/image-optimization';
 import { ReloadButton, SaveButton } from '@/components/ui/AppButton';
 import {
   ArrowLeft, ArrowRight, Check, Copy, DatabaseBackup, ScanSearch, WandSparkles,
@@ -44,7 +45,8 @@ const request = async (url, options = {}) => {
 };
 
 // Upload each file in 2 MiB chunks so Vercel never receives an oversized JSON body.
-async function uploadImageInChunks(file) {
+async function uploadImageInChunks(rawFile) {
+  const file = isSupportedImageFile(rawFile) ? await optimizeImageFile(rawFile) : rawFile;
   const ext = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
@@ -421,8 +423,16 @@ export default function MediaLibrary() {
           const h = Math.round(img.getBoundingClientRect().height);
           if (!src || !w || !h || !img.naturalWidth || !img.naturalHeight) continue;
           const existing = measurements.get(src);
+          const entry = { width: w, height: h, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight };
           if (!existing || w > existing.width) {
-            measurements.set(src, { width: w, height: h, naturalWidth: img.naturalWidth, naturalHeight: img.naturalHeight });
+            measurements.set(src, entry);
+            try {
+              const parsed = new URL(src, location.origin);
+              if (parsed.origin === location.origin) {
+                const prevLocal = measurements.get(parsed.pathname);
+                if (!prevLocal || w > prevLocal.width) measurements.set(parsed.pathname, entry);
+              }
+            } catch {}
           }
         }
       } catch {
@@ -470,7 +480,7 @@ export default function MediaLibrary() {
             method: 'POST',
             body: JSON.stringify({ url: item.url, operation, ...(measurement ? { width: measurement.width, height: measurement.height } : {}) }),
           });
-          reports.push({ name: item.name, status: result.skipped ? 'skipped' : 'changed', before: result.before, after: result.after });
+          reports.push({ name: item.name, status: result.skipped ? 'skipped' : 'changed', before: result.before, after: result.after, message: result.reason });
         } catch (e) {
           reports.push({ name: item.name, status: 'failed', message: e.message });
         }
@@ -536,7 +546,11 @@ export default function MediaLibrary() {
           </summary>
           <div className="mt-2 max-h-48 overflow-y-auto">
             {processReport.reports.map((x, i) => (
-              <p key={i} className="py-1">{x.status}: {x.name}{x.message ? ` — ${x.message}` : ''}</p>
+              <p key={i} className="py-1">
+                {x.status}: {x.name}
+                {x.status === 'changed' && x.before && x.after ? ` (${formatBytes(x.before)} → ${formatBytes(x.after)})` : ''}
+                {x.message ? ` — ${x.message}` : ''}
+              </p>
             ))}
           </div>
         </details>

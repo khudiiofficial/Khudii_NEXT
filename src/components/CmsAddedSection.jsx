@@ -4,6 +4,8 @@ import dynamic from 'next/dynamic';
 import { youtubeVideoId } from '@/server/shared/youtube.js';
 import { trackKhudiiEvent } from '@/lib/analytics-client';
 import PodcastCollection from '@/components/podcast/PodcastCollection';
+import SoulAtPeaceSection from '@/components/SoulAtPeaceSection';
+import FloodsBannerSection from '@/components/FloodsBannerSection';
 
 export const Crousel = dynamic(() => import('@/legacy/public/componets/crousel/Crousel'), { ssr: false });
 const DifferentOrganizations = dynamic(() => import('@/legacy/public/componets/DifferentOrganizations/DifferentOrganizations'), { ssr: false });
@@ -126,6 +128,8 @@ function CmsVideo({ url, title, sectionId }) {
 export function CmsAddedSection({ item }) {
   const d = item.data || {}, items = Array.isArray(d.items) ? d.items : [];
   if (item.kind === 'divider') return <div data-khudii-section={item.id} aria-hidden="true" className="mx-auto my-10 max-w-7xl border-t border-slate-200" />;
+  if (item.kind === 'soul-at-peace') return <SoulAtPeaceSection data={d} sectionId={item.id} />;
+  if (item.kind === 'floods-banner') return <FloodsBannerSection data={d} sectionId={item.id} />;
   if (item.kind === 'podcast-grid') return <div data-khudii-section={item.id}><PodcastCollection heading={d.heading || 'Podcast episodes'} description={d.body || d.description || ''} limit={d.limit} selectedIds={d.selectedIds} showTitle={d.showTitle !== false && Boolean(d.heading)} showButton={d.showButton !== false && Boolean(d.buttonText)} buttonText={d.buttonText} buttonUrl={d.buttonUrl} /></div>;
   if (item.kind === 'carousel') return <div data-khudii-section={item.id}><Crousel bannerIds={d.bannerIds} /></div>;
   if (item.kind === 'organizations') return <div data-khudii-section={item.id}><DifferentOrganizations heading={d.heading} description={d.body || d.description || ''} limit={d.limit} selectedIds={d.selectedIds} showTitle={d.showTitle !== false && Boolean(d.heading)} showButton={d.showButton !== false && Boolean(d.buttonText)} buttonText={d.buttonText} buttonUrl={d.buttonUrl} /></div>;

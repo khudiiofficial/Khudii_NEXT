@@ -1907,7 +1907,7 @@ export default function EditOrganizationPage() {
               {/* Introductory Image */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Introductory Image *
+                  Grid Image *
                 </label>
                 <input 
                   type="file" 

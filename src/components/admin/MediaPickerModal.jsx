@@ -7,6 +7,7 @@ import {
   HardDrive, Link as LinkIcon, RefreshCw, Trash2
 } from 'lucide-react';
 import { alertNotice } from '@/lib/dialogs';
+import { optimizeImageFile, isSupportedImageFile } from '@/lib/image-optimization';
 
 export default function MediaPickerModal({
   isOpen,
@@ -67,38 +68,42 @@ export default function MediaPickerModal({
   });
 
   const handleUploadFile = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    const ext = {
-      'image/jpeg': 'jpg',
-      'image/png': 'png',
-      'image/webp': 'webp',
-      'image/gif': 'gif',
-      'image/avif': 'avif',
-      'image/svg+xml': 'svg',
-      'image/x-icon': 'ico',
-      'image/vnd.microsoft.icon': 'ico',
-    }[file.type] || (file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'png');
-
-    const mime = file.type || (
-      ext === 'ico' ? 'image/x-icon' :
-      ext === 'svg' ? 'image/svg+xml' :
-      ext === 'webp' ? 'image/webp' :
-      ext === 'gif' ? 'image/gif' :
-      ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' :
-      'image/png'
-    );
-
-    const uid = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const filename = `khudii-${subfolder}-${uid}.${ext}`;
-    const chunkSize = 2 * 1024 * 1024;
-    const total = Math.ceil(file.size / chunkSize);
+    const rawFile = e.target.files?.[0];
+    if (!rawFile) return;
 
     setUploading(true);
-    setUploadProgress(`Uploading ${file.name}...`);
+    setUploadProgress(isSupportedImageFile(rawFile) && rawFile.size >= 100 * 1024 ? `Optimizing ${rawFile.name}...` : `Preparing ${rawFile.name}...`);
 
     try {
+      const file = isSupportedImageFile(rawFile) ? await optimizeImageFile(rawFile) : rawFile;
+
+      const ext = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/gif': 'gif',
+        'image/avif': 'avif',
+        'image/svg+xml': 'svg',
+        'image/x-icon': 'ico',
+        'image/vnd.microsoft.icon': 'ico',
+      }[file.type] || (file.name.includes('.') ? file.name.split('.').pop().toLowerCase() : 'png');
+
+      const mime = file.type || (
+        ext === 'ico' ? 'image/x-icon' :
+        ext === 'svg' ? 'image/svg+xml' :
+        ext === 'webp' ? 'image/webp' :
+        ext === 'gif' ? 'image/gif' :
+        ext === 'jpg' || ext === 'jpeg' ? 'image/jpeg' :
+        'image/png'
+      );
+
+      const uid = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const filename = `khudii-${subfolder}-${uid}.${ext}`;
+      const chunkSize = 2 * 1024 * 1024;
+      const total = Math.ceil(file.size / chunkSize);
+
+      setUploadProgress(`Uploading ${file.name} (${(file.size / 1024).toFixed(1)} KB)...`);
+
       let finalUrl = '';
       for (let index = 0; index < total; index++) {
         const offset = index * chunkSize;
@@ -130,7 +135,16 @@ export default function MediaPickerModal({
         method: 'PUT',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json', 'x-khudii-surface': 'admin' },
-        body: JSON.stringify({ url: finalUrl, title: file.name, alt_text: '', caption: '', tags: 'branding', trashed: false }),
+        body: JSON.stringify({
+          url: finalUrl,
+          title: file.name,
+          alt_text: '',
+          caption: '',
+          tags: subfolder || 'uploads',
+          byte_size: file.size,
+          mime_type: mime,
+          trashed: false,
+        }),
       }).catch(() => {});
 
       alertNotice({ title: 'Media uploaded successfully', status: 'success' });

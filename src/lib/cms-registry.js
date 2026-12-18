@@ -53,6 +53,8 @@ export const CMS_SECTION_TYPES = [
   {kind:'form-link',title:'Form / registration action',group:'Connected content',description:'Link visitors to an existing secure Khudii form'},
   {kind:'downloads',title:'Resources / downloads',group:'Content',description:'Downloadable documents and linked resources'},
   {kind:'notice',title:'Announcement / notice',group:'Highlights',description:'Notice or alert text with optional button'},
+  {kind:'soul-at-peace',title:'Soul at Peace',group:'Highlights',description:'Nafs-e-Mutmainna logo, mission text, photo and action buttons'},
+  {kind:'floods-banner',title:'Floods in Pakistan',group:'Highlights',description:'Fixed-background relief banner with heading, message and Donate Now button'},
   {kind:'divider',title:'Spacer / divider',group:'Layout',description:'Separate sections without extra content'},
 ];
 export const defaultSections = (slug) => (CMS_PAGES.find(p=>p.slug===slug)?.sections || []).map(s=>({id:s.key,source:s.key,kind:s.kind, title:s.title, visible:true, data:{}}));
