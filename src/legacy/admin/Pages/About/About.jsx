@@ -57,6 +57,7 @@ const ContentAdmin = () => {
     withCredentials: true,
     headers: {
       'Content-Type': 'application/json',
+      'x-khudii-surface': 'admin',
     },
   });
 

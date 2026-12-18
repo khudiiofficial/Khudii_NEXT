@@ -1,5 +1,6 @@
 // utils/ftpUpload.js
 import { Client } from "basic-ftp";
+import { Readable } from "node:stream";
 
 const FTP_CONFIG = {
   host: process.env.FTP_HOST,
@@ -30,10 +31,7 @@ export async function uploadToFTP(fileName, fileBuffer) {
     await client.ensureDir(FTP_UPLOAD_DIR);
     await client.cd(FTP_UPLOAD_DIR);
     // uploadFrom accepts a readable stream or local path; use uploadFrom with a Buffer via a stream:
-    const {Readable} = await import("stream");
-    const stream = new Readable();
-    stream.push(fileBuffer);
-    stream.push(null);
+    const stream = Readable.from(fileBuffer);
     await client.uploadFrom(stream, fileName);
     return `${BASE_URL}/${fileName}`;
   } catch (err) {
@@ -85,10 +83,7 @@ export async function uploadVideoToFTP(fileName, fileBuffer) {
     await client.ensureDir(FTP_UPLOAD_DIR);
     await client.cd(FTP_UPLOAD_DIR);
     
-    const {Readable} = await import("stream");
-    const stream = new Readable();
-    stream.push(fileBuffer);
-    stream.push(null);
+    const stream = Readable.from(fileBuffer);
     
     await client.uploadFrom(stream, fileName);
     return `${BASE_URL}/${fileName}`;
