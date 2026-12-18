@@ -98,9 +98,9 @@ const PageHeader = ({ title, breadcrumbs = [] }) => {
       </div>
 
       {/* Scroll Indicator */}
-      <div className="scroll-indicator">
+      {/* <div className="scroll-indicator">
         <div className="scroll-arrow"></div>
-      </div>
+      </div> */}
     </section>
   );
 };
