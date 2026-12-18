@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import './EventAdmin.css';
-import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const API_BASE_URL = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
@@ -60,8 +59,8 @@ const EventAdmin = () => {
   const handleFileSelect = (imageNumber, event) => {
     const file = event.target.files[0];
     if (file) {
-      if (!isSupportedImageFile(file)) {
-        alert('Use a PNG, JPG, JPEG, or WebP image.');
+      if (!file.type.startsWith('image/')) {
+        alert('Please select an image file');
         return;
       }
 
@@ -89,7 +88,12 @@ const EventAdmin = () => {
 
   // Convert file to base64
   const fileToBase64 = (file) => {
-    return imageFileToDataUrl(file);
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = error => reject(error);
+    });
   };
 
   // Update event data
@@ -217,7 +221,7 @@ const EventAdmin = () => {
                     type="file"
                     ref={fileInputRef1}
                     onChange={(e) => handleFileSelect(1, e)}
-                    accept={SUPPORTED_IMAGE_ACCEPT}
+                    accept="image/*"
                     className="file-input"
                     id="imageFile1"
                     disabled={loading}
@@ -256,7 +260,7 @@ const EventAdmin = () => {
                     type="file"
                     ref={fileInputRef2}
                     onChange={(e) => handleFileSelect(2, e)}
-                    accept={SUPPORTED_IMAGE_ACCEPT}
+                    accept="image/*"
                     className="file-input"
                     id="imageFile2"
                     disabled={loading}
@@ -289,7 +293,7 @@ const EventAdmin = () => {
           </div>
 
           <div className="form-actions">
-            <button type="submit" disabled={saving || loading} className="bg-[#02236E] btn hover:bg-[#1d4ed8] text-white">
+            <button type="submit" disabled={saving || loading} className="bg-[#02236E] btn hover:bg-[#02236e] text-white">
               {saving ? 'Saving...' : 'Save Changes'}
             </button>
 

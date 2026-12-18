@@ -207,7 +207,7 @@ export default function BlogManagement() {
         <div>
           <div className="flex items-center gap-2">
             <BookOpen className="w-6 h-6 text-[#02236E]" />
-            <h1 className="text-2xl md:text-3xl font-semibold text-[#02236E] m-0">Blog Posts</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-[#02236E] m-0">Blog Posts</h1>
           </div>
           <p className="text-xs md:text-sm text-slate-500 mt-1 mb-0">
             Manage articles, publishing, SEO and featured display order.
@@ -343,7 +343,7 @@ export default function BlogManagement() {
                           <button
                             type="button"
                             onClick={() => handleCopyUrl(blog)}
-                            className="inline-flex items-center gap-1 text-[11px] text-[#02236E]"
+                            className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#02236E]"
                           >
                             {copiedId === blog.id ? (
                               <Check size={12} className="text-emerald-600" />
@@ -398,8 +398,8 @@ export default function BlogManagement() {
                         title={`Open SEO Center for ${blog.Name}`}
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
                       >
-                        <Sliders size={14} />
-                        SEO
+                        <Sliders size={13} />
+                        SEO Center
                       </button>
 
                       {/* Duplicate */}

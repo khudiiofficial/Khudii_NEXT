@@ -11,7 +11,7 @@
 }
 
 .kh-side {
-   background: linear-gradient(172deg, #1e3a8a 0%, #1d4ed8 55%, #1e40af 100%);
+   background: linear-gradient(172deg, #1e3a8a 0%, #02236e 55%, #1e40af 100%);
    box-shadow: 7px 0 35px rgba(17, 36, 83, .10)
 }
 
@@ -238,7 +238,7 @@
 }
 
 .kh-main :is(.btn-primary, .primary-btn, .save-btn, .btn-save):hover {
-   background-color: #1d4ed8
+   background-color: #02236e
 }
 
 .kh-main :is(.status-badge, .badge, .chip) {
@@ -303,12 +303,12 @@
 
 .kh-side-nav .kh-side-link:hover {
    background: #edf4ff !important;
-   color: #1d4ed8 !important
+   color: #02236e !important
 }
 
 .kh-side-active {
    background: #e9f1ff !important;
-   color: #1d4ed8 !important;
+   color: #02236e !important;
    box-shadow: none !important;
    border-left: 3px solid #2563eb;
    border-radius: 9px !important
@@ -403,7 +403,7 @@
 }
 
 .kh-main .kh-icon-action:hover {
-   color: #1d4ed8 !important;
+   color: #02236e !important;
    border-color: #9bbaf6;
    background: #eef5ff !important
 }
@@ -482,7 +482,7 @@
 
 .kh-main .kh-video-editor-header button:hover {
    background: #eaf1ff !important;
-   color: #1d4ed8 !important
+   color: #02236e !important
 }
 
 .kh-main form.kh-video-editor-form {

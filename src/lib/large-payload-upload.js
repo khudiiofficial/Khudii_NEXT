@@ -1,7 +1,6 @@
 'use client';
 
 import axios from 'axios';
-import { isSupportedImageFile, optimizeImageFile } from '@/lib/image-optimization';
 
 const DATA_URL_PATTERN = /^data:([^;,]+);base64,(.+)$/s;
 const MIN_PREUPLOAD_BYTES = 1;
@@ -29,35 +28,16 @@ function approximateBytes(base64) {
   return Math.floor((base64.length * 3) / 4);
 }
 
-function safeOriginalFileName(value) {
-  const fileName = String(value || '').split(/[\\/]/).pop() || '';
-  const safeName = fileName
-    .replace(/[^a-zA-Z0-9._-]/g, '-')
-    .replace(/-{2,}/g, '-')
-    .replace(/\.{2,}/g, '.')
-    .replace(/^[-.]+|[-.]+$/g, '')
-    .slice(0, 100);
-  return /[a-zA-Z0-9]/.test(safeName) ? safeName : '';
-}
-
-async function uploadDataUrl(dataUrl, originalFileName) {
+async function uploadDataUrl(dataUrl) {
   const match = dataUrl.match(DATA_URL_PATTERN);
   if (!match) return dataUrl;
   const [, mime, base64] = match;
   if (approximateBytes(base64) < MIN_PREUPLOAD_BYTES) return dataUrl;
 
   const rawFetch = originalFetch || globalThis.fetch.bind(globalThis);
-  let blob = await rawFetch(dataUrl).then((response) => response.blob());
-  let uploadMime = mime;
-  if (isSupportedImageFile(new File([blob], `preupload.${extensionForMime(mime)}`, { type: mime }))) {
-    blob = await optimizeImageFile(new File([blob], `preupload.${extensionForMime(mime)}`, { type: mime }));
-    uploadMime = blob.type;
-  }
+  const blob = await rawFetch(dataUrl).then((response) => response.blob());
   const uploadId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const safeName = safeOriginalFileName(originalFileName);
-  const fileName = safeName
-    ? `${safeName}--${uploadId}.${extensionForMime(uploadMime)}`
-    : `preupload-${uploadId}.${extensionForMime(uploadMime)}`;
+  const fileName = `preupload-${uploadId}.${extensionForMime(mime)}`;
   const total = Math.ceil(blob.size / CHUNK_BYTES);
   let finalUrl = '';
 
@@ -70,7 +50,7 @@ async function uploadDataUrl(dataUrl, originalFileName) {
       headers: {
         'content-type': 'application/octet-stream',
         'x-khudii-upload-name': fileName,
-        'x-khudii-upload-mime': uploadMime,
+        'x-khudii-upload-mime': mime,
         'x-khudii-upload-index': String(index),
         'x-khudii-upload-total': String(total),
         'x-khudii-upload-offset': String(offset),
@@ -89,8 +69,8 @@ async function uploadDataUrl(dataUrl, originalFileName) {
   return finalUrl;
 }
 
-async function transform(value, seen = new WeakSet(), originalFileName) {
-  if (typeof value === 'string') return uploadDataUrl(value, originalFileName);
+async function transform(value, seen = new WeakSet()) {
+  if (typeof value === 'string') return uploadDataUrl(value);
   if (!value || typeof value !== 'object') return value;
   if (typeof FormData !== 'undefined' && value instanceof FormData) return value;
   if (typeof Blob !== 'undefined' && value instanceof Blob) return value;
@@ -103,18 +83,7 @@ async function transform(value, seen = new WeakSet(), originalFileName) {
   if (Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null) return value;
 
   const output = {};
-  const imageFileNames = Array.isArray(value.images_file_names) ? value.images_file_names : [];
-  const imageFileNameFields = {
-    introductory_image_base64: value.introductory_image_file_name,
-    partner_image: value.partner_image_file_name,
-  };
-  for (const [key, entry] of Object.entries(value)) {
-    if (key === 'images_base64' && Array.isArray(entry) && imageFileNames.length > 0) {
-      output[key] = await Promise.all(entry.map((image, index) => transform(image, seen, imageFileNames[index])));
-    } else {
-      output[key] = await transform(entry, seen, imageFileNameFields[key]);
-    }
-  }
+  for (const [key, entry] of Object.entries(value)) output[key] = await transform(entry, seen);
   return output;
 }
 

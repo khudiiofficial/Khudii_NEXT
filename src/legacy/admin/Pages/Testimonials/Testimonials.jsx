@@ -3,7 +3,6 @@ import { adminConfirm } from '@/lib/admin-dialogs';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './TestimonialAdmin.css';
-import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const API_URL = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
@@ -93,11 +92,11 @@ const TestimonialAdmin = () => {
     }
   };
 
-  const handleThumbnailChange = async (e) => {
+  const handleThumbnailChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (!isSupportedImageFile(file)) {
-        showMessage('Use a PNG, JPG, JPEG, or WebP image', 'error');
+      if (!file.type.startsWith('image/')) {
+        showMessage('Please select an image file', 'error');
         return;
       }
 
@@ -106,15 +105,14 @@ const TestimonialAdmin = () => {
         return;
       }
 
-      try {
-        const thumbnailBase64 = await imageFileToDataUrl(file);
+      const reader = new FileReader();
+      reader.onload = (event) => {
         setFormData(prev => ({
           ...prev,
-          thumbnail_base64: thumbnailBase64
+          thumbnail_base64: event.target.result
         }));
-      } catch (error) {
-        showMessage(error.message, 'error');
-      }
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -368,14 +366,14 @@ const TestimonialAdmin = () => {
                       formData.existing_thumbnail_url ? 'Current Thumbnail (Click to change)' : 'Choose Thumbnail Image'}
                   </div>
                   <div className="file-input-subtitle">
-                    {formData.existing_thumbnail_url ? 'Click to Upload New Thumbnail' : 'PNG, JPG, JPEG, or WebP (up to 5MB)'}
+                    {formData.existing_thumbnail_url ? 'Click to Upload New Thumbnail' : 'WEBP Only (up to 5MB)'}
                   </div>
                 </div>
               </div>
               <input
                 id="thumbnail-upload"
                 type="file"
-                accept={SUPPORTED_IMAGE_ACCEPT}
+                accept="image/*"
                 onChange={handleThumbnailChange}
                 className="file-input"
               />

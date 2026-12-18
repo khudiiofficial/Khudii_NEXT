@@ -59,15 +59,15 @@ export async function GET() {
     ``,
     `## Core Sections & Canonical Routes`,
     `- [Home](${siteOrigin}/): Discover verified NGOs, urgent medical and emergency campaigns, and real-time community welfare metrics.`,
-    `- [Organizations Directory](${siteOrigin}/organization): Search and filter verified non-profit organizations by city, cause, and welfare sector.`,
-    `- [Direct Donation & Bank Wire](${siteOrigin}/donate): Verified direct-to-NGO bank accounts, IBANs, Sadaqah, Zakat, and emergency funds.`,
+    `- [Organizations Directory](${siteOrigin}/organizations): Search and filter verified non-profit organizations by city, cause, and welfare sector.`,
+    `- [Direct Donation & Bank Wire](${siteOrigin}/donate-now): Verified direct-to-NGO bank accounts, IBANs, Sadaqah, Zakat, and emergency funds.`,
     `- [Volunteer Registration](${siteOrigin}/volunteer): Join hands with welfare initiatives in education, healthcare, disability support, and disaster relief.`,
-    `- [Articles & Welfare Journalism](${siteOrigin}/Blog): In-depth reporting on social justice, healthcare access, education reform, and philanthropic impact in Pakistan.`,
+    `- [Articles & Welfare Journalism](${siteOrigin}/blogs): In-depth reporting on social justice, healthcare access, education reform, and philanthropic impact in Pakistan.`,
     `- [Success Stories](${siteOrigin}/success-stories): Documented transformations, recovered patients, educated orphans, and empowered communities.`,
     `- [Khudii Conversations Podcast](${siteOrigin}/podcast): Audio and video conversations with philanthropic founders, social entrepreneurs, and volunteers.`,
-    `- [About Khudii](${siteOrigin}/about-us): Vision, mission, governance framework, and NGO verification guidelines.`,
-    `- [Contact & Support](${siteOrigin}/contact-us): Official contact channels, WhatsApp support desk, partnership inquiries, and platform feedback.`,
-    `- [Welfare Categories](${siteOrigin}/Categories): Explore organizations by sector: Healthcare, Education, Special Needs, Orphan Care, Disaster Relief, Clean Water, and Food Security.`,
+    `- [About Khudii](${siteOrigin}/about-khudii): Vision, mission, governance framework, and NGO verification guidelines.`,
+    `- [Contact & Support](${siteOrigin}/contact): Official contact channels, WhatsApp support desk, partnership inquiries, and platform feedback.`,
+    `- [Welfare Categories](${siteOrigin}/organizations): Explore organizations by sector: Healthcare, Education, Special Needs, Orphan Care, Disaster Relief, Clean Water, and Food Security.`,
     ``,
     `## Verified Welfare Causes`,
     `- Healthcare & Medical Relief (Dialysis, Cancer Aid, Free Dispensaries, Maternal Care)`,
@@ -93,7 +93,7 @@ export async function GET() {
   if (blogs.length > 0) {
     lines.push(`## Recent Articles & Research`);
     for (const b of blogs) {
-      lines.push(`- [${b.title}](${siteOrigin}/Blog/${b.slug})`);
+      lines.push(`- [${b.title}](${siteOrigin}/blog/${b.slug})`);
     }
     lines.push(``);
   }

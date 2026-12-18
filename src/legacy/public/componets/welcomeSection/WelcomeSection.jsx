@@ -138,7 +138,7 @@
 //         }
 
 //         .pad {
-//           width: 1240px;
+//           width: 1280px;
 //           max-width: 100%;
 //           padding: 0 20px;
 //           border-radius: 20px;

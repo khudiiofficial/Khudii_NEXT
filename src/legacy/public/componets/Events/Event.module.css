@@ -3,7 +3,7 @@
     color: #02236e;
     position: relative;
     display: inline-block;
-    width: 1240px;
+    width: 1280px;
     text-align: center;
 }
 
@@ -234,4 +234,5 @@ width: 10px;
     word-wrap: break-word;
   text-align: justify;     
   overflow-wrap: break-word;
+  hyphens: auto;
 }

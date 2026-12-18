@@ -56,7 +56,7 @@
 
 
 //       <div>
-//       <div className="max-w-[1240px] mx-auto px-4 flex flex-wrap justify-center items-center gap-2 sm:gap-2 md:gap-4 pb-8">
+//       <div className="max-w-[1280px] mx-auto px-4 flex flex-wrap justify-center items-center gap-2 sm:gap-2 md:gap-4 pb-8">
 //         {arr.map((ele, index) => (
 //           <div onClick={()=>{nav(`/${ele.slug}`)}}
 //             key={index}
@@ -177,7 +177,7 @@ const Partners = () => {
 
       {/* Partners Grid */}
       {!loading && arr.length > 0 && (
-        <div className="max-w-[1240px] mx-auto px-4">
+        <div className="max-w-[1280px] mx-auto px-4">
           <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-2 md:gap-4 pb-8">
             {arr.map((ele, index) => (
               <div
@@ -185,7 +185,7 @@ const Partners = () => {
                 onClick={() => nav(`/${ele.slug}`)}
                 onKeyPress={(e) => handleKeyPress(e, ele.slug)}
                 ref={(el) => (imageRefs.current[index] = el)}
-                className={`${styles.partner_mob} cursor-pointer flex items-center justify-center transition-all duration-300 hover:scale-105 overflow-hidden sm:w-[calc(40%-4px)] lg:w-[225px] lg:h-[225px] bg-white rounded-[20px] shadow-md hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
+                className={`${styles.partner_mob} cursor-pointer flex items-center justify-center transition-all duration-300 hover:scale-105 overflow-hidden sm:w-[225px] lg:w-[234px] lg:h-[234px] bg-white rounded-[20px] shadow-md hover:shadow-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2`}
                 role="button"
                 tabIndex={0}
                 aria-label={`View details for partner ${ele.name || `partner ${index + 1}`}`}
@@ -195,9 +195,9 @@ const Partners = () => {
                   <img
                     src={ele.partner_image}
                     alt={`${ele.name || `Partner ${index + 1}`} logo`}
-                    className={`w-full h-full object-contain transition-all duration-300 ${animatedIndices.has(index)
-                        ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-5'
+                    className={`w-full h-full object-contain transition-all duration-300 opacity-100 ${animatedIndices.has(index)
+                        ? 'translate-y-0'
+                        : 'translate-y-2'
                       }`}
                     style={{
                       transition: 'opacity 0.6s ease-out, transform 0.6s ease-out',

@@ -1,7 +1,7 @@
 /* Khudii unified UI geometry. CSS variables are the single source of spacing and type values. */
 :root {
   --kh-container-max: 1280px;
-  --kh-content-max: 1240px;
+  --kh-content-max: 1280px;
   --kh-gutter: 20px;
   --kh-section-space: 48px;
   --kh-grid-gap: 20px;

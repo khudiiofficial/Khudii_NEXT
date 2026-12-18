@@ -6,6 +6,14 @@ export const SITE_ORIGIN = (
   process.env.NEXT_PUBLIC_SITE_URL || 'https://www.khudii.com'
 ).replace(/\/+$/, '');
 
+export function resolveAbsoluteUrl(value, siteOrigin = SITE_ORIGIN) {
+  const base = (siteOrigin || SITE_ORIGIN).replace(/\/+$/, '');
+  const raw = typeof value === 'string' ? value.trim() : '';
+  if (!raw) return `${base}/Khudii.webp`;
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return raw.startsWith('/') ? `${base}${raw}` : `${base}/${raw}`;
+}
+
 export function plainText(value) {
   if (typeof value !== 'string') return '';
   return value
@@ -88,25 +96,192 @@ export function sanitizeCmsHtml(value) {
     .replace(/\sstyle\s*=\s*("(?:[^"]|"")*"|'(?:[^']|'')*')/gi, '');
 }
 
+export const HOME_AEO_DATA = {
+  updatedDate: '2026-12-01',
+  steps: [
+    {
+      name: 'Discover Verified Causes',
+      text: 'Browse Pakistani NGOs and charities by sector, city, and registration credentials on Khudii.',
+    },
+    {
+      name: 'Connect Without Commission',
+      text: 'Contact verified welfare trusts directly and transfer Zakat or Sadqa with zero platform deductions.',
+    },
+    {
+      name: 'Volunteer or Share Impact',
+      text: 'Join local relief drives, contribute field stories, and track measurable community outcomes nationwide.',
+    },
+  ],
+  sectorTable: [
+    {
+      sector: 'Health & Thalassemia Care',
+      coverage: 'Free clinics, blood transfusions, and diagnostic camps across Punjab, Sindh, KPK, and Balochistan.',
+      standard: 'Registered hospital trusts & verified direct bank accounts (0% commission).',
+    },
+    {
+      sector: 'Education & Orphan Support',
+      coverage: 'Community schools, student scholarships, and residential orphan care in urban and rural areas.',
+      standard: 'Audited annual activity records & direct institutional contact details.',
+    },
+    {
+      sector: 'Clean Water & Hunger Relief',
+      coverage: 'Solar water wells, filtration plants, flood rations, and daily meal distribution.',
+      standard: 'Field-verified project reports & grassroots partner accountability.',
+    },
+    {
+      sector: 'Disability & Autism Inclusion',
+      coverage: 'Custom wheelchairs, assistive tech for the visually impaired, and inclusive therapy centers.',
+      standard: 'Specialized rehabilitation teams vetted by Khudii compliance reviewers.',
+    },
+  ],
+  faqs: [
+    {
+      question: 'Does Khudii charge any commission on charitable donations?',
+      answer: 'No. Khudii charges 0% commission. Donors give directly to verified organization bank accounts so 100% of funds support humanitarian work.',
+    },
+    {
+      question: 'How are NGOs and charities verified on Khudii?',
+      answer: 'Our compliance team reviews statutory registration documents, official leadership contacts, physical addresses, and active field operations before listing any organization.',
+    },
+    {
+      question: 'Can students and professionals volunteer through Khudii?',
+      answer: 'Yes. Volunteers across Karachi, Lahore, Islamabad, Peshawar, Quetta, and Gilgit-Baltistan can apply online to support medical camps, teaching, and disaster relief.',
+    },
+    {
+      question: 'Which provinces and welfare sectors does Khudii cover?',
+      answer: 'Khudii connects communities across all provinces and territories of Pakistan in health, education, clean water, food relief, orphan care, autism support, thalassemia, and disability welfare.',
+    },
+    {
+      question: 'How can a registered welfare organization join Khudii?',
+      answer: 'Organization representatives can submit their registration details, contact information, and program overview through the Organization Registration page for verification.',
+    },
+  ],
+};
+
 export function getPageJsonLd(slug, entity = {}, siteOrigin = SITE_ORIGIN) {
   const base = (siteOrigin || SITE_ORIGIN).replace(/\/+$/, '');
   const canonicalUrl = getCanonicalUrl(slug, entity?.canonical_url, base);
   const type = entity?.type || 'WebPage';
+  const sameAs = Array.isArray(entity?.sameAs) && entity.sameAs.length > 0
+    ? entity.sameAs
+    : ['https://www.facebook.com/Khudiioficial'];
+
+  const orgEntity = {
+    '@type': 'NGO',
+    '@id': `${base}/#organization`,
+    name: 'Khudii',
+    url: `${base}/`,
+    logo: {
+      '@type': 'ImageObject',
+      url: `${base}/siteicon.png`,
+    },
+    email: entity?.contactEmail || 'info@khudii.com',
+    telephone: entity?.contactPhone || '+923198548344',
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Lahore',
+      addressRegion: 'Punjab',
+      addressCountry: 'PK',
+    },
+    contactPoint: {
+      '@type': 'ContactPoint',
+      telephone: entity?.contactPhone || '+923198548344',
+      contactType: 'customer support',
+      areaServed: 'PK',
+      availableLanguage: ['English', 'Urdu'],
+    },
+    sameAs,
+  };
 
   const defaultWebsite = {
     '@type': 'WebSite',
     '@id': `${base}/#website`,
     url: `${base}/`,
     name: 'Khudii',
-    description: "Pakistan's digital platform for welfare organizations",
-    publisher: {
-      '@type': 'Organization',
-      '@id': `${base}/#organization`,
-      name: 'Khudii',
-      url: `${base}/`,
-      logo: `${base}/siteicon.png`
-    }
+    description: "Pakistan's digital welfare platform connecting donors, volunteers, and verified NGOs.",
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: {
+        '@type': 'EntryPoint',
+        urlTemplate: `${base}/organizations?search={search_term_string}`,
+      },
+      'query-input': 'required name=search_term_string',
+    },
+    publisher: orgEntity,
   };
+
+  const normalizedSlug = String(slug || '/').replace(/^\/+|\/+$/g, '').toLowerCase();
+  if (normalizedSlug === '' || normalizedSlug === 'home') {
+    const updatedIso = entity?.dateModified || HOME_AEO_DATA.updatedDate;
+    const graph = [
+      orgEntity,
+      {
+        '@type': 'WebSite',
+        '@id': `${base}/#website`,
+        url: `${base}/`,
+        name: 'Khudii',
+        description: "Pakistan's digital welfare platform connecting donors, volunteers, and verified NGOs.",
+        potentialAction: defaultWebsite.potentialAction,
+        publisher: { '@id': `${base}/#organization` },
+      },
+      {
+        '@type': 'WebPage',
+        '@id': `${base}/#webpage`,
+        url: `${base}/`,
+        name: entity.title || "Khudii - Pakistan's Digital Welfare Platform",
+        description: formatSeoDescription(entity.description, entity.title),
+        datePublished: '2025-01-01',
+        dateModified: updatedIso,
+        inLanguage: 'en-PK',
+        isPartOf: { '@id': `${base}/#website` },
+        about: { '@id': `${base}/#organization` },
+        author: { '@id': `${base}/#organization` },
+        publisher: { '@id': `${base}/#organization` },
+        primaryImageOfPage: {
+          '@type': 'ImageObject',
+          url: `${base}/Khudii.webp`,
+        },
+        breadcrumb: {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: 'Home',
+              item: `${base}/`,
+            },
+          ],
+        },
+      },
+      {
+        '@type': 'VideoObject',
+        '@id': `${base}/#welcome-video`,
+        name: 'Welcome to Khudii — Digital Welfare Platform for Pakistan',
+        description: 'Introduction to Khudii and our vision for uniting verified welfare organizations, donors, and volunteers across Pakistan.',
+        thumbnailUrl: 'https://i.ytimg.com/vi/hZyp2wOkqBs/hqdefault.jpg',
+        uploadDate: '2025-01-01',
+        embedUrl: 'https://www.youtube-nocookie.com/embed/hZyp2wOkqBs',
+        publisher: { '@id': `${base}/#organization` },
+      },
+      {
+        '@type': 'HowTo',
+        '@id': `${base}/#howto`,
+        name: 'How to Support Verified Welfare Organizations on Khudii',
+        description: 'Connect directly with vetted Pakistani NGOs and charities in three transparent steps.',
+        step: HOME_AEO_DATA.steps.map((s, idx) => ({
+          '@type': 'HowToStep',
+          position: idx + 1,
+          name: s.name,
+          text: s.text,
+          url: `${base}/#how-khudii-works`,
+        })),
+      },
+    ];
+    return {
+      '@context': 'https://schema.org',
+      '@graph': graph,
+    };
+  }
 
   if (type === 'Organization' || type === 'NGO') {
     return {
@@ -182,19 +357,20 @@ export function getPageJsonLd(slug, entity = {}, siteOrigin = SITE_ORIGIN) {
     url: canonicalUrl,
     name: entity.title || 'Khudii - Pakistan Digital Welfare',
     description: formatSeoDescription(entity.description, entity.title),
+    dateModified: entity.dateModified || undefined,
     isPartOf: defaultWebsite
   };
 }
 
 export const SEO_PAGE_CONTENT = {
   home: {
-    h1: "Khudii - Pakistan's Digital Welfare Platform",
-    h2: "Connecting Donors, Volunteers & Welfare Organizations Across Pakistan",
+    h1: "Connecting Donors, Volunteers & Verified Charities Across Pakistan",
+    h2: "About Khudii — Pakistan's Digital Welfare Platform",
     paragraphs: [
-      "Khudii is Pakistan's dedicated non-profit digital welfare ecosystem designed to unite donors, humanitarian organizations, and passionate volunteers under a single transparent umbrella. Across Punjab, Sindh, Khyber Pakhtunkhwa, Balochistan, and Gilgit-Baltistan, thousands of humanitarian causes operate daily to provide healthcare, free education, clean water, hunger relief, disability assistance, and emergency response.",
-      "Our mission is to bring complete transparency and digital visibility to welfare initiatives throughout the country. Donors can discover verified non-governmental organizations (NGOs), examine institutional credentials, review ongoing community projects, and contribute directly with confidence.",
-      "Beyond monetary assistance, Khudii empowers local communities through active volunteer engagement, student internships, and skills-based philanthropy. We work closely with grassroots social workers, hospital foundations, educational trusts, and disability rehabilitation centers to highlight urgent community needs.",
-      "Explore our nationwide directory of verified organizations, listen to insightful conversations on the Khudii Podcast, watch transformative success stories, and join us in building an inclusive, compassionate Pakistan where no one is left behind."
+      "Khudii is Pakistan's digital welfare platform built to connect generous donors, students, volunteers, and verified NGOs.",
+      "Across Punjab, Sindh, KPK, Balochistan, and Gilgit-Baltistan, vetted partner trusts deliver healthcare, free education, clean water, hunger relief, and disability care.",
+      "We verify statutory registration details and share direct charity bank accounts so donors give with zero platform commission.",
+      "Explore verified charities nationwide, watch community impact stories, and volunteer for humanitarian drives near you."
     ]
   },
   'about-khudii': {
@@ -349,6 +525,15 @@ export const SEO_PAGE_CONTENT = {
       "Connect with Khudii across our official digital platforms to receive daily welfare updates, emergency relief alerts, volunteer call-outs, and uplifting community stories.",
       "Engage with fellow philanthropists, ask questions, and share verified welfare appeals with your family, friends, and colleagues worldwide.",
       "Follow our verified handles on Facebook, Instagram, LinkedIn, YouTube, and X (Twitter) to help spread hope and humanitarian action across Pakistan."
+    ]
+  },
+  'organization-registration': {
+    h1: "Organization Registration | Register Your Welfare Organization on Khudii",
+    h2: "Partner With Pakistan's Verified Digital Charity & NGO Network",
+    paragraphs: [
+      "Submit your non-profit or welfare organization for independent verification and public listing on Khudii. Registered charities gain visibility among donors, corporate CSR partners, and grassroots volunteers across Pakistan.",
+      "Provide your organization details, contact person information, year established, impact metrics, official logo, and supporting registration documents for administrative review.",
+      "Once verified, your organization profile connects directly with supporters seeking authentic healthcare, education, orphan care, disability support, and humanitarian relief initiatives."
     ]
   }
 };

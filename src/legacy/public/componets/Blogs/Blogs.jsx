@@ -63,7 +63,7 @@
 
 
 //     <div className="w-full">
-//   <div className="max-w-[1240px] w-full mx-auto">
+//   <div className="max-w-[1280px] w-full mx-auto">
 
 //     <div className="text-center">
 //       {location.pathname !== '/blogs' && (
@@ -156,15 +156,6 @@ const Blog = ({
   const nav = useNavigate()
   const location = useLocation()
 
-
-  function Loader() {
-    return (
-
-      ""
-    );
-  }
-
-
   useEffect(() => {
     (async () => {
       setloader(true)
@@ -188,7 +179,7 @@ const Blog = ({
 
 
   if (loader || loader1) {
-    return <Loader />
+    return null;
   }
   if (err) {
     return (
@@ -214,15 +205,13 @@ const Blog = ({
 
 
     <div className="w-full">
-      <div className="max-w-[1240px] w-full mx-auto">
+      <div className="max-w-[1280px] w-full mx-auto">
 
         {/* Header Section with optional Title and Action Button */}
         {(showTitle !== false && (heading || (heading === undefined && location.pathname !== '/blogs'))) || (showButton !== false && Boolean(buttonText)) ? (
           <div className="relative px-4 py-8">
             <div className="flex items-center justify-between">
-              <div className="flex-shrink-0 invisible hidden sm:block w-36" aria-hidden="true">
-                <span>spacer</span>
-              </div>
+              <div className="flex-shrink-0 hidden sm:block w-36" aria-hidden="true" />
 
               <div className="flex-1 text-center">
                 {showTitle !== false && (heading || (heading === undefined && location.pathname !== '/blogs')) && (
@@ -270,21 +259,15 @@ const Blog = ({
             >
               <div className="relative">
 
-                <div className="aspect-video">
+                <div className="aspect-video overflow-hidden rounded-2xl">
                   <img
                     src={post.Image}
                     alt={post.Name}
-                    className="rounded-2xl w-full transition-transform duration-500"
+                    width={400}
+                    height={225}
+                    decoding="async"
+                    className="rounded-2xl w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                </div>
-
-
-                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:bg-opacity-40 transition-all duration-300">
-                  <button
-                    aria-label="Read more about this blog post"
-                    className="flex items-center justify-center w-12 h-12 bg-white text-[#222222] rounded-full shadow-lg hover:bg-blue-50 transition-colors"
-                  >
-                  </button>
                 </div>
               </div>
 

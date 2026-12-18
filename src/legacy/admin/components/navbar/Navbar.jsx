@@ -19,7 +19,7 @@ const BASE = '/admin-app/dashboard';
 const APIPath = process.env.NEXT_PUBLIC_BACKEND_PATH || '/api-app';
 export const ADMIN_GROUPS = [
   { name: 'Dashboard', links: [['Overview', '', LayoutDashboard]] },
-  { name: 'Content Management', links: [['Pages', 'pages', Layers], ['Organizations', 'OrganizationPage', Building2], ['Blogs', 'BlogPage', BookOpen], ['Success Stories', 'SuccessStories', HandHeart], ['Podcasts', 'Podcast', Video], ['Media Library', 'media', Image], ['FAQs', 'faqs', CircleHelp]] },
+  { name: 'Content Management', links: [['Pages', 'pages', Layers], ['Organizations', 'OrganizationPage', Building2], ['Blogs', 'BlogPage', BookOpen], ['Success Stories', 'SuccessStories', HandHeart], ['Podcasts', 'Podcast', Video], ['Banner Images', 'banner-images', Images], ['Media Library', 'media', Image], ['FAQs', 'faqs', CircleHelp]] },
   { name: 'Site Management', links: [['Form Enquiries', 'form-enquiries', Inbox], ['SEO Center', 'seo-center', BarChart3], ['SEO Intelligence', 'seo-intelligence', Globe], ['Redirects & 404', 'redirects', ShieldCheck]] },
   { name: 'Administration', links: [['Activity Logs', 'activity-logs', Activity], ['Backend Logs', 'backend-logs', ClipboardList], ['Settings', 'settings', Settings]] },
 ];
@@ -161,13 +161,13 @@ export default function Sidebar({ mobileOpen = false, onClose = () => { } }) {
 
       <div className="px-4 pt-5">
         <div className="relative">
-          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-blue-200" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#02236E]" />
           <input
             aria-label="Search admin pages"
             type="search"
             value={filter ?? ''}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="Search menu..."
+            placeholder="Search"
             className="kh-menu-search w-full rounded-xl border border-white/15 bg-white/10 py-2.5 pl-10 pr-3 text-sm text-white placeholder:text-blue-100/70 focus:outline-none focus:ring-2 focus:ring-white/30"
           />
         </div>
@@ -241,14 +241,14 @@ export default function Sidebar({ mobileOpen = false, onClose = () => { } }) {
             <span className="block text-[10px] text-blue-100/70">My profile</span>
           </span>
         </Link>
-        <button
+        {/* <button
           type="button"
           onClick={logout}
           className="cursor-pointer mt-2 flex w-full items-center gap-3 rounded-xl bg-[#e7001e] px-3 py-2.5 text-left text-xs font-semibold text-white transition hover:bg-[#e7001e]/70"
         >
           <LogOut size={17} />
           Sign out
-        </button>
+        </button> */}
       </div>
     </aside>
   );

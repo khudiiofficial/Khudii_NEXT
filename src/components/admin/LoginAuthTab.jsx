@@ -44,7 +44,10 @@ export default function LoginAuthTab({
   // Load storage mode from backend
   useEffect(() => {
     let active = true;
-    fetch('/api-app/admin/media/storage-mode', { credentials: 'include' })
+    fetch('/api-app/admin/media/storage-mode', {
+      credentials: 'include',
+      headers: { 'x-khudii-surface': 'admin' },
+    })
       .then((res) => res.json())
       .then((data) => {
         if (active && data?.mode) {
@@ -71,11 +74,11 @@ export default function LoginAuthTab({
       const res = await fetch('/api-app/admin/media/storage-mode', {
         method: 'POST',
         credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-khudii-surface': 'admin' },
         body: JSON.stringify({ mode }),
       });
       const data = await res.json();
-      if (data?.success) {
+      if (res.ok && data?.success) {
         setMediaStorageMode(mode);
         setLoginAuthData((prev) => ({ ...prev, mediaStorageMode: mode }));
         alertNotice({
@@ -84,15 +87,13 @@ export default function LoginAuthTab({
           status: 'success',
         });
       } else {
-        alertNotice({ title: 'Error', text: data?.error || 'Failed to switch storage mode', status: 'error' });
+        alertNotice({ title: 'Error', text: data?.error || data?.message || 'Failed to switch storage mode', status: 'error' });
       }
-    } catch {
-      setMediaStorageMode(mode);
-      setLoginAuthData((prev) => ({ ...prev, mediaStorageMode: mode }));
+    } catch (err) {
       alertNotice({
-        title: 'Storage Mode Switched',
-        text: `Media storage switched to ${mode === 'ftp' ? 'FTP Folder' : 'Public Folder'}.`,
-        status: 'success',
+        title: 'Storage Mode Error',
+        text: err?.message || 'Unable to switch storage mode. Please check your connection and permissions.',
+        status: 'error',
       });
     } finally {
       setSwitchingMedia(false);

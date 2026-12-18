@@ -1,6 +1,8 @@
 import ClientPage from './page.client';
 import {generateKhudiiPageMetadata} from '@/server/seo-intelligence';
 import {SEO_PAGE_CONTENT} from '@/lib/seo';
+import PublicSeoJsonLd from '@/components/PublicSeoJsonLd';
+// import HomeAeoOverview, {HomeHeroTrustBar} from '@/components/HomeAeoOverview';
 
 export const dynamic='force-dynamic';
 export async function generateMetadata(){
@@ -10,14 +12,17 @@ export default function Page(){
   const seo = SEO_PAGE_CONTENT.home;
   return (
     <>
-      <section className="sr-only" aria-label="About Khudii Welfare Platform">
-        <h1>{seo.h1}</h1>
-        <h2>{seo.h2}</h2>
-        {seo.paragraphs.map((p, idx) => (
-          <p key={idx}>{p}</p>
-        ))}
-      </section>
+      <PublicSeoJsonLd
+        path="/"
+        entity={{
+          type: 'WebPage',
+          title: "Khudii - Pakistan's Digital Welfare Platform",
+          description: seo.paragraphs?.[0],
+        }}
+      />
+      {/* <HomeHeroTrustBar /> */}
       <ClientPage />
+      {/* <HomeAeoOverview /> */}
     </>
   );
 }

@@ -127,8 +127,9 @@ export async function recordBackendError(category = 'system', source = 'admin-pa
     const cleanCat = cleanStr(category, 70) || 'system';
     const cleanSrc = cleanStr(source, 120) || 'admin-panel';
     const cleanMsg = cleanStr(publicMessage, 500) || 'Error recorded';
-    const cleanLevel = ['info', 'warn', 'error'].includes(level) ? level : 'error';
-    const status = cleanLevel === 'info' ? 200 : cleanLevel === 'warn' ? 400 : 500;
+    const rawLevel = String(level || 'error').toLowerCase();
+    const cleanLevel = rawLevel === 'warn' ? 'warning' : ['info', 'warning', 'error'].includes(rawLevel) ? rawLevel : 'error';
+    const status = cleanLevel === 'info' ? 200 : cleanLevel === 'warning' ? 400 : 500;
     try {
       await pool.query(
         'INSERT INTO khudii_backend_logs (level, category, method, path, status, source, message) VALUES (?, ?, ?, ?, ?, ?, ?)',

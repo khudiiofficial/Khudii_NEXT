@@ -67,7 +67,7 @@ const OrganizationBycategory = ({ name }) => {
         </div>
         :
         <div className="org-container py-14 px-6 ">
-          <div className="max-w-[1240px] mx-auto">
+          <div className="max-w-[1280px] mx-auto">
             <div className="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {organizations.map((org) => (
                 <div key={org.id} className={`cursor-pointer org-card ${styles.card_size}`} onClick={() => { nav(`/${org.slug}`, { state: { id: org.id } }) }}>

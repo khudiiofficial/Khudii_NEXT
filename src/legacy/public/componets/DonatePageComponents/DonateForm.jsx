@@ -246,7 +246,7 @@ const myDivRef = useRef(null);
         <div className="loader"></div>
       </div>:
     <div className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-[1240px] mx-auto">
+      <div className="max-w-[1280px] mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
           <h2 className="text-4xl font-bold text-[#222222] mb-4">Support Our Cause</h2>

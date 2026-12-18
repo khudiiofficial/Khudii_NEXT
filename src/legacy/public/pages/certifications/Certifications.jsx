@@ -60,7 +60,7 @@ export default function Certification({ con, url }) {
         <img src="/siteicon.png" alt="Loading Khudii certifications" width={200} height={200} />
         {/* </div> */}
       </div> :
-        <section className="w-full max-w-[1240px] mx-auto flex py-8 sm:py-10 px-4 sm:px-6 lg:px-8 bg-white">
+        <section className="w-full max-w-[1280px] mx-auto flex py-8 sm:py-10 px-4 sm:px-6 lg:px-8 bg-white">
           <div className="flex flex-col gap-6 sm:gap-8 w-full">
             {/* Heading */}
             <h2 className="text-xl sm:text-2xl lg:text-3xl font-semibold text-[#222222] leading-tight">

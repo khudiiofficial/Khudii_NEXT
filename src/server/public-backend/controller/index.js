@@ -9,7 +9,7 @@ const getAllorganization = (req,res) => {
     LEFT JOIN item_images img ON i.id = img.item_id
     LEFT JOIN khudii_content_order ord ON ord.entity_type='organizations' AND ord.entity_id=i.id
     WHERE i.deletestatus = 0 AND i.status = 1 AND i.deleted_at IS NULL
-    GROUP BY i.id,ord.sort_order ORDER BY CASE WHEN ord.sort_order IS NULL THEN 1 ELSE 0 END, ord.sort_order ASC, i.id DESC
+    GROUP BY i.id,ord.sort_order ORDER BY CASE WHEN ord.sort_order IS NULL THEN 0 ELSE 1 END, ord.sort_order ASC, i.id DESC
   `;
 
   const legacySql = `
@@ -1019,9 +1019,28 @@ const obj={
 
 export const itemByCategory = (req, res) => {
   const { name } = req.params;
-  
-  // Use JSON_CONTAINS to search within the JSON array
-  db.query('SELECT * FROM items WHERE JSON_CONTAINS(category, ?) AND status=1 AND COALESCE(deletestatus,0)=0 AND deleted_at IS NULL', [JSON.stringify(name)], (err, result) => {
+  const target = JSON.stringify(name);
+  const orderedSql = `
+    SELECT i.*
+    FROM items i
+    LEFT JOIN khudii_content_order ord ON ord.entity_type = 'organizations' AND ord.entity_id = i.id
+    WHERE JSON_CONTAINS(i.category, ?) AND i.status = 1 AND COALESCE(i.deletestatus, 0) = 0 AND i.deleted_at IS NULL
+    ORDER BY CASE WHEN ord.sort_order IS NULL THEN 0 ELSE 1 END, ord.sort_order ASC, i.id DESC
+  `;
+  const fallbackSql =
+    'SELECT * FROM items WHERE JSON_CONTAINS(category, ?) AND status=1 AND COALESCE(deletestatus,0)=0 AND deleted_at IS NULL ORDER BY id DESC';
+
+  db.query(orderedSql, [target], (err, result) => {
+    if (err?.code === 'ER_NO_SUCH_TABLE') {
+      return db.query(fallbackSql, [target], (fallbackErr, fallbackResult) => {
+        if (fallbackErr) {
+          console.error("Database Error:", fallbackErr);
+          res.status(500).json({ error: "Database Error" });
+          return;
+        }
+        res.status(200).json(DtoArr(fallbackResult));
+      });
+    }
     if (err) {
       console.error("Database Error:", err);
       res.status(500).json({ error: "Database Error" });
@@ -1279,7 +1298,7 @@ export const getAllTestimonials = (req, res) => {
 
 // Get all events
 export const getAllEvents = (req, res) => {
-  const query = 'SELECT * FROM events ORDER BY created_at DESC';
+  const query = 'SELECT * FROM events ORDER BY created_at DESC, id DESC';
   
   db.query(query, (err, results) => {
     if (err) {
@@ -1299,7 +1318,7 @@ export const getAllEvents = (req, res) => {
 
 //sector
 export const getAllSectors = (req, res) => {
-  const query = 'SELECT * FROM sectors ORDER BY id ASC';
+  const query = 'SELECT * FROM sectors ORDER BY id DESC';
   db.query(query, (err, results) => {
     if (err) {
       console.error('❌ Error fetching sectors:', err.message);
@@ -1331,43 +1350,10 @@ export const getCBN=async(req,res)=>{
 
 //get images
 export const getAllCarouselImages = (req, res) => {
-  const query = "SELECT * FROM crousel_images ORDER BY isMobile ASC, sort_order ASC, created_at ASC, id ASC";
-  
-  db.query(query, (err, results) => {
-    if (err) {
-      // Graceful fallback if sort_order column does not exist yet in DB
-      if (err.code === 'ER_BAD_FIELD_ERROR' || err.errno === 1054) {
-        const fallbackQuery = "SELECT * FROM crousel_images ORDER BY isMobile ASC, created_at ASC, id ASC";
-        return db.query(fallbackQuery, (fbErr, fbResults) => {
-          if (fbErr) {
-            console.error("❌ Error fetching carousel images (fallback):", fbErr);
-            return res.status(500).json({
-              success: false,
-              message: "Failed to fetch carousel images",
-              error: fbErr.message
-            });
-          }
-          return res.status(200).json({
-            success: true,
-            data: fbResults,
-            count: fbResults.length
-          });
-        });
-      }
-
-      console.error("❌ Error fetching carousel images:", err);
-      return res.status(500).json({
-        success: false,
-        message: "Failed to fetch carousel images",
-        error: err.message
-      });
-    }
-    
-    res.status(200).json({
-      success: true,
-      data: results,
-      count: results.length
-    });
+  db.query("SELECT id,image_path,description,isMobile,open_new_tab,sort_order FROM crousel_images WHERE deleted_at IS NULL AND status=1 ORDER BY isMobile,sort_order,id", (err, rows) => {
+    if (err) return res.status(500).json({success:false,message:'Failed to fetch carousel images'});
+    res.set('Cache-Control','no-store');
+    return res.json({success:true,data:rows,count:rows.length});
   });
 };
 

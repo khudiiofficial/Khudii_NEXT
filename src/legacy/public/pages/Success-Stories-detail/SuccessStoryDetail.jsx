@@ -163,10 +163,10 @@ import { useParams } from '@/lib/router-compat';
 
 const APIPath = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
-const SuccessStoryDetail = ({ url }) => {
+const SuccessStoryDetail = ({ url, initialData = null }) => {
   const nav = useNavigate()
   let { slug } = useParams();
-  const [videoData, setvideodata] = useState([])
+  const [videoData, setvideodata] = useState(initialData || [])
   const [Error, setError] = useState(null)
   const [loader, setloader] = useState(false)
 
@@ -200,6 +200,7 @@ const SuccessStoryDetail = ({ url }) => {
     : "khudii success stories, pakistan welfare initiatives, community impact stories, humanitarian work pakistan, social welfare success";
 
   useEffect(() => {
+    if (initialData) return;
     const get = async () => {
       setloader(true)
       try {

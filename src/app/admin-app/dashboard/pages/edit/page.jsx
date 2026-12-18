@@ -32,10 +32,9 @@ import AdminPublishSwitch from '@/components/AdminPublishSwitch';
 import ConfirmModal from '@/components/ui/ConfirmModal';
 import Toast from '@/components/ui/Toast';
 import SeoCenterModal from '@/components/admin/SeoCenterModal';
-import ImageUploadWidget from '@/components/admin/ImageUploadWidget';
+import BannerSelection from '@/components/admin/BannerSelection';
+import {fromV2,reconcileSections,isCarousel,nativeSlot} from '@/lib/cms-section-reconciliation';
 import { CMS_PAGES, defaultSections } from '@/lib/cms-registry';
-import SoulAtPeaceFields from '@/components/admin/SoulAtPeaceFields';
-import { SOUL_AT_PEACE_KIND, SOUL_AT_PEACE_TITLE, SOUL_AT_PEACE_DEFAULTS, soulAtPeaceData, soulAtPeaceErrors, cleanSoulAtPeaceData, withSoulAtPeaceRows } from '@/lib/soul-at-peace';
 
 const API = process.env.NEXT_PUBLIC_BACKEND_PATH || '/api-app';
 
@@ -135,14 +134,13 @@ const SECTION_CATALOG = [
     category: 'Homepage',
     icon: '🏠',
     items: [
-      { kind: 'hero', title: 'Hero Carousel', description: 'Displays active hero banner slides with live query, drag-and-drop ordering and CTA buttons.' },
+      { kind: 'carousel', title: 'Hero Carousel', description: 'Displays active hero banner slides with live query, drag-and-drop ordering and CTA buttons.' },
       { kind: 'cards', title: 'Sector Cards', description: 'Interactive cards grid highlighting key welfare sectors (Health, Education, Relief, etc).' },
       { kind: 'image-text', title: 'Welcome & Introduction', description: 'Split 2-column introductory story with trust badge and mission preview.' },
       { kind: 'article', title: 'Vision & Mission', description: 'Organizational philosophy, core values, and community commitment manifesto.' },
       { kind: 'cards', title: 'Success Stories', description: 'Impact stories carousel showcasing verified beneficiaries and transformation milestones.' },
       { kind: 'logos', title: 'Featured Organizations', description: 'Verified partner NGOs and welfare foundation cards.' },
       { kind: 'cards', title: 'News & Events', description: 'Upcoming welfare drives, community events, and social sector news.' },
-      { kind: SOUL_AT_PEACE_KIND, title: SOUL_AT_PEACE_TITLE, description: 'Centered Urdu artwork, description, two stacked red buttons and a community photograph.', defaultData: SOUL_AT_PEACE_DEFAULTS },
       { kind: 'logos', title: 'Partners & Certifications', description: 'Accreditation seals, verified partners, and governance certifications.' },
       { kind: 'cards', title: 'Latest Blogs', description: 'Editorial thought leadership articles with reading time and author tag.' },
       { kind: 'article', title: 'Facebook Feed', description: 'Social community updates and interactive public notices.' },
@@ -648,24 +646,6 @@ function PageEditorContent() {
     revision: 1,
   });
 
-  // Homepage Hero Banner Data
-  const [heroData, setHeroData] = useState({
-    bgImage: '',
-    position: 'center center',
-    size: 'cover',
-    eyebrow: 'Empowering Communities, Transforming Lives',
-    title: 'Pakistan\'s Premier Digital <span>Welfare Network</span>',
-    description: 'Uniting donors, volunteers, and certified NGOs across healthcare, education, orphan care, and emergency relief with 100% transparency.',
-    primaryBtnLabel: 'Donate Now →',
-    primaryBtnLink: '/donate-now',
-    secondaryBtnLabel: 'Explore Organizations',
-    secondaryBtnLink: '/organizations',
-    badge1Top: '10k+',
-    badge1Sub: 'Lives Impacted',
-    badge2Top: '100% Free',
-    badge2Sub: 'Direct Donations, Zero Cut',
-  });
-
   // Dynamic Sections
   const [sections, setSections] = useState([]);
   const [deletedSectionDbIds, setDeletedSectionDbIds] = useState([]);
@@ -848,66 +828,10 @@ function PageEditorContent() {
             cache: 'no-store',
           });
           const secJson = await secRes.json();
-          if (!secRes.ok || !secJson.success || !Array.isArray(secJson.data)) {
-            throw new Error(secJson.error?.message || 'Unable to load page sections.');
-          }
-          if (secJson.data.length > 0) {
-            const mapped = withSoulAtPeaceRows(p.path, secJson.data).map((s) => {
-              let payload = s.payload;
-              if (typeof payload === 'string') {
-                try { payload = JSON.parse(payload); } catch { payload = {}; }
-              }
-              const data = payload?.data || (payload && typeof payload === 'object' ? payload : newSectionData());
-              const definition = CMS_PAGES.find(t => t.slug === p.path);
-              const inferredSource = definition?.sections.find(slot => slot.title.toLowerCase() === String(s.title || '').toLowerCase())?.key;
-              return {
-                id: s.id != null ? String(s.id) : s.section_key,
-                dbId: s.id,
-                sectionKey: s.section_key,
-                source: s.source_key || (s.section_type === 'existing' ? inferredSource : '') || '',
-                tabId: s.tab_id ?? null,
-                revision: s.id != null ? Number(s.revision || 1) : undefined,
-                kind: s.section_type || 'article',
-                title: s.title || 'Section',
-                visible: Number(s.is_published) === 1,
-                data: s.section_type === SOUL_AT_PEACE_KIND ? soulAtPeaceData(data) : data,
-              };
-            });
-            setSections(mapped);
-            setDeletedSectionDbIds([]);
-
-            // Sync hero data if hero section exists
-            const heroSec = mapped.find((s) => s.kind === 'hero' || s.title?.toLowerCase().includes('hero'));
-            if (heroSec?.data) {
-              setHeroData((prev) => ({
-                ...prev,
-                bgImage: heroSec.data.image || prev.bgImage,
-                title: heroSec.data.heading || prev.title,
-                eyebrow: heroSec.data.subheading || prev.eyebrow,
-                description: heroSec.data.body || prev.description,
-                primaryBtnLabel: heroSec.data.buttonText || prev.primaryBtnLabel,
-                primaryBtnLink: heroSec.data.buttonUrl || prev.primaryBtnLink,
-                badge1Top: heroSec.data.badge1Top || prev.badge1Top,
-                badge1Sub: heroSec.data.badge1Sub || prev.badge1Sub,
-                badge2Top: heroSec.data.badge2Top || prev.badge2Top,
-                badge2Sub: heroSec.data.badge2Sub || prev.badge2Sub,
-              }));
-            }
-          } else {
-            const tpl = CMS_PAGES.find((t) => t.slug === p.path || t.slug === `/${p.slug}`);
-            if (tpl) {
-              let initialSections = defaultSections(tpl.slug);
-              if (tpl.slug === '/') {
-                try {
-                  const templateRes = await fetch(`${API}/admin/cms/page?slug=${encodeURIComponent(tpl.slug)}`, { headers: { 'x-khudii-surface': 'admin' }, credentials: 'include', cache: 'no-store' });
-                  const template = await templateRes.json();
-                  if (templateRes.ok && Array.isArray(template.sections)) initialSections = template.sections;
-                } catch { /* A new database layout can use registered defaults. */ }
-              }
-              setSections(initialSections);
-              setDeletedSectionDbIds([]);
-            }
-          }
+          if (!secRes.ok || !secJson.success || !Array.isArray(secJson.data)) throw Error(secJson.error?.message || 'Unable to load sections');
+          const reconciled = reconcileSections(p.path,secJson.data.map(fromV2));
+          setSections(reconciled.sections);
+          setDeletedSectionDbIds(reconciled.duplicates.filter(s=>s.dbId).map(s=>s.dbId));
 
           // Fetch SEO
           try {
@@ -956,10 +880,9 @@ function PageEditorContent() {
               credentials: 'include',
             });
             const json = await res.json();
-            if (!res.ok || !Array.isArray(json.sections)) throw new Error(json.message || 'Unable to load template sections.');
-            setSections(json.sections);
-            setDeletedSectionDbIds([]);
-            setPageInfo(prev => ({ ...prev, revision: Number(json.revision ?? 0) }));
+            if (!res.ok || !Array.isArray(json.sections)) throw Error(json.message || "Unable to load template");
+            setSections(reconcileSections(slugParam,json.sections).sections);
+            setPageInfo(p=>({...p,revision:json.revision||0}));
           }
         }
       } catch (err) {
@@ -993,16 +916,18 @@ function PageEditorContent() {
 
   const handleDeleteSection = (secId) => {
     const sec = sections.find((s) => s.id === secId);
-    if (pageInfo.path === '/' && sec?.kind === SOUL_AT_PEACE_KIND) {
-      showToast('Use the visibility switch to hide the homepage Soul at Peace section.', 'error');
-      return;
-    }
     setConfirmConfig({
       title: 'Delete Section?',
       message: `Are you sure you want to remove "${sec?.title || 'this section'}"?`,
       confirmLabel: 'Delete Section',
       onConfirm: () => {
         setDirty(true);
+        if (sec?.source) {
+          setSections(prev=>prev.map(s=>s.id===secId?{...s,visible:false}:s));
+          setEditingSectionId(null);
+          showToast("Native section hidden; toggle visibility to restore it.");
+          return;
+        }
         if (sec?.dbId) {
           setDeletedSectionDbIds((prev) => [...prev, sec.dbId]);
         }
@@ -1014,15 +939,7 @@ function PageEditorContent() {
   };
 
   const handleAddSectionFromCatalog = (catItem) => {
-    if (catItem.kind === SOUL_AT_PEACE_KIND && pageInfo.path === '/') {
-      const existing = sections.find(s => s.kind === SOUL_AT_PEACE_KIND);
-      if (existing) {
-        setEditingSectionId(existing.id);
-        setCatalogOpen(false);
-        showToast('Soul at Peace is already in this page. Edit its existing fields.');
-        return;
-      }
-    }
+    if ((isCarousel(catItem) && sections.some(s=>isCarousel(s)&&!s.tabId)) || (nativeSlot(pageInfo.path,catItem)&&sections.some(s=>nativeSlot(pageInfo.path,s)===nativeSlot(pageInfo.path,catItem)))) { showToast("This section already exists. Edit or unhide it instead.", "error"); return; }
     setDirty(true);
     const newSec = {
       id: newSectionId(),
@@ -1043,9 +960,9 @@ function PageEditorContent() {
         source: catItem.defaultData?.source || 'all',
         limit: catItem.defaultData?.limit || 'all',
         selectedIds: catItem.defaultData?.selectedIds || [],
+        ...(isCarousel(catItem)?{bannerIds:[]}:{}),
       },
     };
-    if (catItem.kind === SOUL_AT_PEACE_KIND) newSec.data = { ...SOUL_AT_PEACE_DEFAULTS };
     setSections((prev) => [...prev, newSec]);
     setEditingSectionId(newSec.id);
     setCatalogOpen(false);
@@ -1123,7 +1040,7 @@ function PageEditorContent() {
         ...prev,
         title: val,
         slug: genSlug,
-        path: isAutoSlug ? (genSlug ? `/${genSlug}` : '/') : prev.path,
+        path: prev.path==='/'&&prev.id?'/':isAutoSlug ? (genSlug ? `/${genSlug}` : '/') : prev.path,
       };
     });
   };
@@ -1135,16 +1052,6 @@ function PageEditorContent() {
       return;
     }
 
-    for (const sec of sections) {
-      if (sec.kind !== SOUL_AT_PEACE_KIND) continue;
-      const errors = soulAtPeaceErrors(sec.data);
-      if (Object.keys(errors).length) {
-        setActiveTab('sections');
-        setEditingSectionId(sec.id);
-        showToast(`Soul at Peace: ${Object.values(errors)[0]}`, 'error');
-        return;
-      }
-    }
     setSaving(true);
     const saveStatus = isDraft ? 'draft' : 'published';
     try {
@@ -1164,7 +1071,7 @@ function PageEditorContent() {
         });
         const json = await res.json();
         if (!res.ok || json.success === false) throw new Error(json.message || 'Save failed');
-        setPageInfo(prev => ({ ...prev, revision: Number(json.revision ?? prev.revision) }));
+        setPageInfo(p=>({...p,revision:json.revision}));
         setDirty(false);
         showToast('Page layout changes saved successfully');
       } else {
@@ -1193,18 +1100,6 @@ function PageEditorContent() {
             body: JSON.stringify(pagePayload),
           });
           let json = await res.json();
-          // If stale revision detected, seamlessly force-save to prevent blocking the admin
-          if (!res.ok || !json.success) {
-            if (res.status === 409 || json.error?.code === 'stale_revision') {
-              res = await fetch(`${API}/admin/v2/pages/${pageInfo.id}`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json', 'x-khudii-surface': 'admin' },
-                credentials: 'include',
-                body: JSON.stringify({ ...pagePayload, force: true }),
-              });
-              json = await res.json();
-            }
-          }
           if (!res.ok || !json.success) throw new Error(json.error?.message || json.message || 'Page save failed');
           if (json.data?.revision) {
             setPageInfo((p) => ({ ...p, revision: json.data.revision, status: saveStatus }));
@@ -1226,13 +1121,14 @@ function PageEditorContent() {
         if (deletedSectionDbIds.length > 0) {
           for (const delId of deletedSectionDbIds) {
             try {
-              await fetch(`${API}/admin/v2/sections/${delId}`, {
+              const deletion = await fetch(`${API}/admin/v2/sections/${delId}`, {
                 method: 'DELETE',
                 headers: { 'x-khudii-surface': 'admin' },
                 credentials: 'include',
               });
+              if(!deletion.ok && deletion.status!==404)throw Error('Unable to delete section '+delId);
             } catch (e) {
-              console.warn('Failed to delete section', delId, e);
+              throw e;
             }
           }
           setDeletedSectionDbIds([]);
@@ -1244,12 +1140,12 @@ function PageEditorContent() {
             const sec = sections[i];
             const secPayload = {
               page_id: Number(savedPageId),
-              section_key: sec.sectionKey || `section-${sec.id}`.toLowerCase(),
+              section_key: sec.sectionKey || `sec-${sec.id.toLowerCase().replace(/[^a-z0-9_-]/g,"-")}-${savedPageId}`,
               source_key: sec.source || null,
-              tab_id: sec.tabId ?? null,
+              tab_id: sec.tabId || null,
               section_type: sec.kind,
               title: sec.title || `Section ${i + 1}`,
-              payload: { data: sec.kind === SOUL_AT_PEACE_KIND ? cleanSoulAtPeaceData(sec.data) : sec.data },
+              payload: { data: sec.data },
               is_published: Boolean(sec.visible !== false),
               sort_order: i + 1,
             };
@@ -1260,12 +1156,13 @@ function PageEditorContent() {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json', 'x-khudii-surface': 'admin' },
                 credentials: 'include',
-                body: JSON.stringify({ ...secPayload, force: true }),
+                body: JSON.stringify(secPayload),
               });
               const secJson = await secRes.json();
-              if (!secRes.ok || !secJson.success) throw new Error(secJson.error?.message || secJson.message || `Unable to save ${sec.title}.`);
-              const saved = secJson.data;
-              setSections(prev => prev.map(s => s.id === sec.id ? { ...s, sectionKey: saved?.section_key || secPayload.section_key, revision: saved?.revision || s.revision } : s));
+              if (!secRes.ok || !secJson.success) throw Error(secJson.error?.message || `Unable to update ${sec.title}`);
+              if (secJson.data?.revision) {
+                sec.revision = secJson.data.revision;
+              }
             } else {
               const res = await fetch(`${API}/admin/v2/sections`, {
                 method: 'POST',
@@ -1274,8 +1171,12 @@ function PageEditorContent() {
                 body: JSON.stringify(secPayload),
               });
               const json = await res.json();
-              if (!res.ok || !json.success || !json.data?.id) throw new Error(json.error?.message || json.message || `Unable to create ${sec.title}.`);
-              setSections(prev => prev.map(s => s.id === sec.id ? { ...s, dbId: json.data.id, sectionKey: json.data.section_key || secPayload.section_key, revision: json.data.revision || 1 } : s));
+              if (!res.ok || !json.success) throw Error(json.error?.message || `Unable to create ${sec.title}`);
+              if (json.data?.id) {
+                sec.sectionKey = secPayload.section_key;
+                sec.dbId = json.data.id;
+                sec.revision = json.data.revision || 1;
+              }
             }
           }
 
@@ -1301,12 +1202,13 @@ function PageEditorContent() {
           };
 
           if (seo.id) {
-            await fetch(`${API}/admin/v2/seo/${seo.id}`, {
+            const seoResponse = await fetch(`${API}/admin/v2/seo/${seo.id}`, {
               method: 'PUT',
               headers: { 'Content-Type': 'application/json', 'x-khudii-surface': 'admin' },
               credentials: 'include',
-              body: JSON.stringify({ ...seoPayload, force: true }),
+              body: JSON.stringify(seoPayload),
             });
+            const result=await seoResponse.json();if(!seoResponse.ok||!result.success)throw Error(result.error?.message||"SEO save failed");
           } else {
             const res = await fetch(`${API}/admin/v2/seo`, {
               method: 'POST',
@@ -1315,7 +1217,8 @@ function PageEditorContent() {
               body: JSON.stringify(seoPayload),
             });
             const json = await res.json();
-            if (json.success && json.data?.id) {
+            if(!res.ok||!json.success)throw Error(json.error?.message||"SEO create failed");
+            if (json.data?.id) {
               setSeo((prev) => ({ ...prev, id: json.data.id }));
             }
           }
@@ -1334,18 +1237,15 @@ function PageEditorContent() {
     }
   };
 
-  const isHomepage = pageInfo.path === '/' || pageInfo.slug === '/' || pageInfo.slug === 'home' || pageInfo.title?.toLowerCase() === 'home' || idParam === '1';
 
   const filteredCatalog = useMemo(() => {
-    if (!catalogSearch.trim()) return SECTION_CATALOG;
-    const q = catalogSearch.toLowerCase();
-    return SECTION_CATALOG.map((cat) => ({
-      ...cat,
-      items: cat.items.filter(
-        (it) => it.title.toLowerCase().includes(q) || it.description.toLowerCase().includes(q)
-      ),
-    })).filter((cat) => cat.items.length > 0);
-  }, [catalogSearch]);
+    const q = catalogSearch.trim().toLowerCase();
+    return SECTION_CATALOG.map(cat=>({...cat,items:cat.items.filter(it=>{
+      const slot=nativeSlot(pageInfo.path,it);
+      if((slot&&sections.some(s=>nativeSlot(pageInfo.path,s)===slot))||(isCarousel(it)&&sections.some(s=>isCarousel(s)&&!s.tabId)))return false;
+      return !q||it.title.toLowerCase().includes(q)||it.description.toLowerCase().includes(q);
+    })})).filter(cat=>cat.items.length);
+  },[catalogSearch,sections,pageInfo.path]);
 
   if (loading) {
     return (
@@ -1442,347 +1342,6 @@ function PageEditorContent() {
           </button>
         </div>
       </div>
-
-      {/* ── HOMEPAGE HERO BANNER CARD (1920px x 640px) ── */}
-      {isHomepage && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col gap-6">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div className="flex items-center gap-2">
-              <h3 className="text-xs font-bold text-[#02236E] tracking-wider uppercase m-0 flex items-center gap-1.5">
-                👑 HOMEPAGE HERO BANNER BACKGROUND IMAGE & CONTENT (1920PX X 640PX)
-              </h3>
-              <span className="text-[11px] text-slate-400 font-medium">Recommended 1920px x 640px (min-height: 640px)</span>
-            </div>
-            {heroData.bgImage && (
-              <button
-                type="button"
-                onClick={() => setHeroData((prev) => ({ ...prev, bgImage: '' }))}
-                className="bg-red-50 text-red-500 hover:bg-red-100 border border-red-200 px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors flex items-center gap-1"
-              >
-                ⊗ Remove Image
-              </button>
-            )}
-          </div>
-
-          {/* Split Desktop Grid: Image Upload & Dropzone (Left) + Live 640px Hero Preview Card (Right) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            {/* Left 5-Col Upload & Main Banner Settings */}
-            <div className="lg:col-span-5 flex flex-col gap-4">
-              <div className="bg-slate-50/80 rounded-2xl p-4 border border-slate-200">
-                <label className="block text-xs font-bold text-slate-700 mb-2">Homepage Hero Background Image</label>
-                <ImageUploadWidget
-                  value={heroData.bgImage || ''}
-                  onChange={(url) => {
-                    setHeroData((prev) => ({ ...prev, bgImage: url }));
-                    setDirty(true);
-                  }}
-                  subfolder="banners"
-                  label="Hero Banner Image"
-                />
-                <span className="text-[10px] text-slate-400 mt-1.5 block font-medium">
-                  Recommended: 1920px x 640px (aspect ratio ~ 3:1, min-height 640px)
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                    POSITION
-                  </label>
-                  <select
-                    value={heroData.position}
-                    onChange={(e) => {
-                      setHeroData((prev) => ({ ...prev, position: e.target.value }));
-                      setDirty(true);
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold outline-none focus:border-[#02236E]"
-                  >
-                    <option value="center center">Center Center</option>
-                    <option value="top center">Top Center</option>
-                    <option value="bottom center">Bottom Center</option>
-                    <option value="left center">Left Center</option>
-                    <option value="right center">Right Center</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                    SIZE
-                  </label>
-                  <select
-                    value={heroData.size}
-                    onChange={(e) => {
-                      setHeroData((prev) => ({ ...prev, size: e.target.value }));
-                      setDirty(true);
-                    }}
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-slate-50 text-xs font-semibold outline-none focus:border-[#02236E]"
-                  >
-                    <option value="cover">Cover (Default)</option>
-                    <option value="contain">Contain</option>
-                    <option value="auto">Auto / Original</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Right 7-Col Real-Time Live 640px Hero Preview Box */}
-            <div className="lg:col-span-7 relative rounded-3xl overflow-hidden shadow-xl border border-slate-900/20 p-6 md:p-8 flex flex-col justify-between text-white min-h-[320px] bg-slate-900">
-              <div
-                className="absolute inset-0 z-0 transition-all duration-300"
-                style={{
-                  backgroundImage: `linear-gradient(100deg, rgba(2, 35, 110, .92) 0%, rgba(2, 35, 110, .75) 45%, rgba(2, 35, 110, .3) 80%), url("${heroData.bgImage || '/Khudii.webp'}")`,
-                  backgroundPosition: heroData.position || 'center center',
-                  backgroundSize: heroData.size || 'cover',
-                  backgroundRepeat: 'no-repeat',
-                }}
-              />
-
-              {/* Floating Top Right Badge 1 Card */}
-              <div className="absolute right-5 top-5 z-10 bg-white/95 text-slate-900 rounded-2xl p-2.5 px-3.5 shadow-lg border border-white flex items-center gap-2.5 backdrop-blur-xs">
-                <div className="w-8 h-8 rounded-full bg-blue-100 border border-blue-300 flex items-center justify-center text-[#02236E] text-xs font-bold">
-                  ★
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900 leading-none">{heroData.badge1Top}</div>
-                  <div className="text-[10px] text-slate-500 font-semibold mt-0.5">{heroData.badge1Sub}</div>
-                </div>
-              </div>
-
-              {/* Floating Bottom Right Badge 2 Card */}
-              <div className="absolute right-5 bottom-5 z-10 bg-white/95 text-slate-900 rounded-2xl p-2.5 px-3.5 shadow-lg border border-white flex items-center gap-2.5 backdrop-blur-xs">
-                <div className="w-8 h-8 rounded-full bg-emerald-100 border border-emerald-300 flex items-center justify-center text-emerald-700 text-xs font-bold">
-                  ✓
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900 leading-none">{heroData.badge2Top}</div>
-                  <div className="text-[10px] text-slate-500 font-semibold mt-0.5">{heroData.badge2Sub}</div>
-                </div>
-              </div>
-
-              {/* Main Content Area */}
-              <div className="relative z-10 max-w-md space-y-3 my-auto">
-                <div className="text-[11px] font-bold uppercase tracking-widest text-amber-300">
-                  {heroData.eyebrow}
-                </div>
-                <h2
-                  className="text-2xl md:text-3xl font-bold text-white m-0 tracking-tight leading-tight [&>span]:text-amber-300"
-                  dangerouslySetInnerHTML={{ __html: heroData.title || 'Pakistan\'s Premier Digital <span>Welfare Network</span>' }}
-                />
-                <p className="text-xs text-white/90 leading-relaxed font-light">
-                  {heroData.description}
-                </p>
-
-                {/* Primary & Secondary Buttons */}
-                <div className="flex flex-wrap items-center gap-3 pt-2">
-                  <span className="bg-amber-400 hover:bg-amber-500 text-slate-950 font-bold text-xs px-5 py-2.5 rounded-full shadow-md transition-all cursor-pointer">
-                    {heroData.primaryBtnLabel}
-                  </span>
-                  <span className="bg-white/20 text-white hover:bg-white/30 font-bold text-xs px-5 py-2.5 rounded-full backdrop-blur-xs transition-all cursor-pointer border border-white/40">
-                    {heroData.secondaryBtnLabel}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Form Fields Grid for Banner Content Editing */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                EYEBROW TAGLINE
-              </label>
-              <input
-                type="text"
-                value={heroData.eyebrow}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, eyebrow: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="e.g. Empowering Communities"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                  TITLE (H1)
-                </label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const full = heroData.title || '';
-                    if (!full.includes('<span>')) {
-                      setHeroData((prev) => ({ ...prev, title: full.replace(/([A-Z][a-z0-9\s&]+)$/i, '<span>$1</span>') }));
-                    } else {
-                      setHeroData((prev) => ({ ...prev, title: full.replace(/<\/?span>/g, '') }));
-                    }
-                    setDirty(true);
-                  }}
-                  className="text-[10px] font-bold text-[#02236E] hover:bg-blue-100 bg-blue-50 px-2 py-0.5 rounded cursor-pointer border border-amber-300 transition-colors"
-                  title="Highlight words in Blue"
-                >
-                  ✨ Blue Words
-                </button>
-              </div>
-              <input
-                type="text"
-                value={heroData.title}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, title: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="Headline Title..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div className="lg:col-span-2">
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                SUBTEXT / DESCRIPTION
-              </label>
-              <input
-                type="text"
-                value={heroData.description}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, description: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="Description paragraph..."
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                PRIMARY CTA BUTTON LABEL
-              </label>
-              <input
-                type="text"
-                value={heroData.primaryBtnLabel}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, primaryBtnLabel: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="Donate Now →"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                PRIMARY CTA LINK
-              </label>
-              <input
-                type="text"
-                value={heroData.primaryBtnLink}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, primaryBtnLink: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="/donate-now"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                SECONDARY CTA BUTTON LABEL
-              </label>
-              <input
-                type="text"
-                value={heroData.secondaryBtnLabel}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, secondaryBtnLabel: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="Explore Organizations"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                SECONDARY CTA LINK
-              </label>
-              <input
-                type="text"
-                value={heroData.secondaryBtnLink}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, secondaryBtnLink: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="/organizations"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                BADGE 1 TOP TEXT
-              </label>
-              <input
-                type="text"
-                value={heroData.badge1Top}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, badge1Top: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="10k+"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                BADGE 1 SUBTEXT
-              </label>
-              <input
-                type="text"
-                value={heroData.badge1Sub}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, badge1Sub: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="Lives Impacted"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                BADGE 2 TOP TEXT
-              </label>
-              <input
-                type="text"
-                value={heroData.badge2Top}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, badge2Top: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="100% Free"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">
-                BADGE 2 SUBTEXT
-              </label>
-              <input
-                type="text"
-                value={heroData.badge2Sub}
-                onChange={(e) => {
-                  setHeroData((prev) => ({ ...prev, badge2Sub: e.target.value }));
-                  setDirty(true);
-                }}
-                placeholder="Direct Donations, Zero Cut"
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium outline-none focus:border-[#02236E]"
-              />
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ── DETAILS ROW (TITLE/SLUG & PAGE STATUS) ── */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
@@ -2067,26 +1626,21 @@ function PageEditorContent() {
                             <button
                               type="button"
                               onClick={() => setEditingSectionId(isExpanded ? null : sec.id)}
-                              title={isExpanded ? 'Close section editor' : 'Edit section'}
-                              aria-label={`${isExpanded ? 'Close editor for' : 'Edit'} ${sec.title}`}
-                              aria-expanded={isExpanded}
-                              className={`inline-flex h-8 w-8 items-center justify-center rounded-xl transition-colors cursor-pointer border ${
+                              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors cursor-pointer border ${
                                 isExpanded
                                   ? 'bg-[#02236E] text-white border-[#02236E]'
                                   : 'bg-blue-50 text-[#02236E] border-blue-200 hover:bg-blue-100'
                               }`}
                             >
-                              {isExpanded ? <X size={16} aria-hidden="true" /> : <Pencil size={16} aria-hidden="true" />}
+                              {isExpanded ? 'Close' : '✎'}
                             </button>
 
                             {/* Delete Button */}
                             <button
                               type="button"
                               onClick={() => handleDeleteSection(sec.id)}
-                              disabled={pageInfo.path === '/' && sec.kind === SOUL_AT_PEACE_KIND}
-                              className="p-1.5 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
-                              title={pageInfo.path === '/' && sec.kind === SOUL_AT_PEACE_KIND ? 'Use visibility switch to hide this homepage section' : 'Delete Section'}
-                              aria-label={`Delete ${sec.title}`}
+                              className="p-1.5 rounded-xl border border-red-200 bg-red-50 text-red-600 hover:bg-red-100 transition-colors cursor-pointer"
+                              title="Delete Section"
                             >
                               <Trash2 size={13} />
                             </button>
@@ -2105,9 +1659,7 @@ function PageEditorContent() {
                               />
                             )}
 
-                            {sec.kind === SOUL_AT_PEACE_KIND ? (
-                              <SoulAtPeaceFields data={sec.data} onChange={(key, value) => updateSectionData(sec.id, key, value)} />
-                            ) : (
+                            {isCarousel(sec) ? <BannerSelection value={sec.data?.bannerIds} onChange={v=>updateSectionData(sec.id,'bannerIds',v)}/> : ['existing','form'].includes(sec.kind) && sec.source ? <div className="rounded-xl border bg-white p-4 text-sm"><p>Native frontend component. Use its connected content editor to update content, or use the visibility and order controls above.</p>{CMS_PAGES.find(p=>p.slug===pageInfo.path)?.sections.find(d=>d.key===sec.source)?.editor&&<Link className="underline text-[#02236E]" href={`/admin-app/dashboard/${CMS_PAGES.find(p=>p.slug===pageInfo.path).sections.find(d=>d.key===sec.source).editor}`}>Open content editor</Link>}</div> : <>
                             <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-4">
                               <span className="text-[11px] font-bold text-[#02236E] uppercase tracking-wider flex items-center gap-1.5">
                                 ✏️ SECTION HEADING & CONTENT
@@ -2211,8 +1763,7 @@ function PageEditorContent() {
                               </div>
                             </div>
 
-                            )}
-
+</>}
                             {/* Repeatable Items (Cards, FAQ, Logos, Stats, Steps) */}
                             {['cards', 'gallery', 'logos', 'people', 'stats', 'steps', 'timeline', 'downloads'].includes(sec.kind) || (sec.kind === 'faq' && sec.data?.source === 'manual') ? (
                               <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-2xs space-y-3">

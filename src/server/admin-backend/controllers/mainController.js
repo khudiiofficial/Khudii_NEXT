@@ -1475,6 +1475,7 @@ export const getAllOrganizations = (req, res) => {
       i.category, 
       i.introductory_image_path
       FROM items i
+      ORDER BY i.id DESC
   `;
 
   db1.query(query, (err, results) => {
@@ -2999,8 +3000,8 @@ export const createSuccessStory = async (req, res) => {
   try {
     const [existing] = await db1.promise().query('SELECT id FROM successstories WHERE slug=? AND deletestatus=0 LIMIT 1', [slug]);
     if (existing.length) return res.status(409).json({ message: 'Story slug already exists' });
-    const [[{max_order}]] = await db1.promise().query('SELECT COALESCE(MAX(display_order),0) AS max_order FROM successstories WHERE deletestatus=0');
-    const [result] = await db1.promise().query('INSERT INTO successstories (title,urdu_title,link,youtube_id,description,deletestatus,slug,display_order,is_published,meta_title,meta_description,meta_keywords) VALUES (?,?,?,?,?,0,?,?,?,?,?,?)', [title,urdu_title,link,youtube_id,description,slug,Number(max_order)+1,req.body?.is_published===false?0:1,metaTitle,metaDescription,metaKeywords]);
+    await db1.promise().query('UPDATE successstories SET display_order = display_order + 1 WHERE deletestatus = 0 AND display_order > 0');
+    const [result] = await db1.promise().query('INSERT INTO successstories (title,urdu_title,link,youtube_id,description,deletestatus,slug,display_order,is_published,meta_title,meta_description,meta_keywords) VALUES (?,?,?,?,?,0,?,?,?,?,?,?)', [title,urdu_title,link,youtube_id,description,slug,1,req.body?.is_published===false?0:1,metaTitle,metaDescription,metaKeywords]);
     return res.status(201).json({ id: result.insertId, message: 'Success story created successfully' });
   } catch (error) { return storySqlError(res, error, 'create'); }
 };
@@ -4884,7 +4885,7 @@ export const deleteTestimonial = async (req, res) => {
 
 // Get all events
 export const getAllEvents = (req, res) => {
-  const query = 'SELECT * FROM events ORDER BY created_at DESC';
+  const query = 'SELECT * FROM events ORDER BY created_at DESC, id DESC';
   
   db1.query(query, (err, results) => {
     if (err) {

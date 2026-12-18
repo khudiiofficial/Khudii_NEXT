@@ -5,7 +5,7 @@ import {requireLegacyRole} from './cms-v2/security.js';
 import {adminCmsV2Routes} from './cms-v2/routes.js';
 import { listFormsInbox, updateFormInboxState, listFormEmailLogs, getFormInboxDetail, deleteFormSubmission, getFormsTimeline } from './form-management.js';
 import {listSeoIntelligence,updateSeoEntity,getSeoAuditHistory,captureSeoAuditSnapshot,getEntitySeo,saveEntitySeo,generateEntitySeo} from './seo-intelligence.js';
-import {getBackendLogs,exportBackendLogs,writeBackendTestLog,listRedirects,createRedirect,updateRedirect,deleteRedirect} from './site-diagnostics.js';
+import {getBackendLogs,exportBackendLogs,writeBackendTestLog,clearBackendLogs,listRedirects,createRedirect,updateRedirect,toggleRedirect,deleteRedirect,update404Status,delete404Log,resetTrafficCounters} from './site-diagnostics.js';
 import { reorderAdminCollection } from './admin-backend/controllers/reorder.js';
 import {listOrderedOrganizations,reorderOrganizations,setOrganizationVisibility,duplicateOrganization} from './admin-backend/controllers/organizationManagement.js';
 import {listManageableBlogs,publishBlog,reorderBlogs,duplicateBlog} from './admin-backend/controllers/blogManagement.js';
@@ -137,7 +137,8 @@ import {
   updateWelcomeSection,
 } from './admin-backend/controllers/mainController.js';
 import { auth } from './admin-backend/middleware/auth.js';
-import {cmsGetPage,cmsSavePage,cmsGetSettings,cmsSaveSettings,cmsGetHeaderSettings,cmsSaveHeaderSettings,cmsGetMedia,cmsUpdateMedia,cmsUploadMedia,cmsGetPublicSettings,cmsGetPublicAiChat,cmsQueryAiChat,cmsAnalyzeAiChat} from './cms-controller.js';
+import {cmsGetPage,cmsSavePage,cmsGetSettings,cmsSaveSettings,cmsGetHeaderSettings,cmsSaveHeaderSettings,cmsGetMedia,cmsUpdateMedia,cmsGenerateMediaAltText,cmsUploadMedia,cmsGetPublicSettings,cmsGetPublicAiChat,cmsQueryAiChat,cmsAnalyzeAiChat} from './cms-controller.js';
+import { listBanners, createBanners, updateBanner, deleteBanner, reorderBanners } from './banner-controller.js';
 import { listAdminSliders, createSlider, updateSlider, deleteSlider, reorderSliders } from './sliders-controller.js';
 import { updateUserPresenceHandler, getUsersPresenceHandler, recordAdminClickAuditHandler, getCacheSizeHandler, flushAllCacheHandler } from './admin-presence-cache.js';
 import { getMaintenanceHandler, saveMaintenanceHandler, getSeoMatrixHandler, saveSeoMatrixHandler, getSeoIntelligenceHandler, saveSeoIntelligenceHandler, sendTestEmailHandler, syncCmsMediaHandler, forgotPasswordHandler, resetPasswordHandler } from './oriscare-parity-handlers.js';
@@ -166,6 +167,11 @@ export const routes = [
   protectedRoute('PUT', '/admin/seo-intelligence', saveSeoIntelligenceHandler),
   protectedRoute('POST', '/admin/smtp/test', sendTestEmailHandler),
   protectedRoute('POST', '/admin/media/sync', syncCmsMediaHandler),
+  protectedRoute('GET', '/admin/banners', listBanners),
+  protectedRoute('POST', '/admin/banners', createBanners),
+  protectedRoute('PUT', '/admin/banners/order', reorderBanners),
+  protectedRoute('PUT', '/admin/banners/:id', updateBanner),
+  protectedRoute('DELETE', '/admin/banners/:id', deleteBanner),
   protectedRoute('GET', '/admin/sliders', listAdminSliders),
   protectedRoute('POST', '/admin/sliders', createSlider),
   protectedRoute('PUT', '/admin/sliders/order', reorderSliders),
@@ -182,9 +188,14 @@ export const routes = [
   protectedRoute('PUT','/admin/seo/intelligence',updateSeoEntity),
   protectedRoute('GET','/admin/backend-logs',getBackendLogs),
   protectedRoute('POST','/admin/backend-logs/test',writeBackendTestLog),
+  protectedRoute('POST','/admin/backend-logs/clear',clearBackendLogs),
   protectedRoute('GET','/admin/backend-logs/export',exportBackendLogs),
   protectedRoute('GET','/admin/redirects',listRedirects),
   protectedRoute('POST','/admin/redirects',createRedirect),
+  protectedRoute('POST','/admin/redirects/reset-counters',resetTrafficCounters),
+  protectedRoute('PATCH','/admin/redirects/404/:id',update404Status),
+  protectedRoute('DELETE','/admin/redirects/404/:id',delete404Log),
+  protectedRoute('PATCH','/admin/redirects/:id/toggle',toggleRedirect),
   protectedRoute('PUT','/admin/redirects/:id',updateRedirect),
   protectedRoute('DELETE','/admin/redirects/:id',deleteRedirect),
   protectedRoute('GET','/admin/cms/page',cmsGetPage),
@@ -209,6 +220,7 @@ export const routes = [
   protectedRoute('POST','/admin/media/test-ftp',testFtpMediaHandler),
   protectedRoute('GET','/admin/media',cmsGetMedia),
   protectedRoute('PUT','/admin/media',cmsUpdateMedia),
+  protectedRoute('POST','/admin/media/alt-text',cmsGenerateMediaAltText),
   protectedRoute('POST','/admin/media/process',processMediaImage),
   protectedRoute('POST','/admin/media/upload',cmsUploadMedia),
   openRoute('POST', '/auth/login', login),

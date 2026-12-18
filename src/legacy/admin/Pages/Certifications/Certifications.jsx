@@ -1,7 +1,6 @@
 import { adminConfirm } from '@/lib/admin-dialogs';
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const API_URL = (process.env.NEXT_PUBLIC_BACKEND_PATH || '/api-app');
 
@@ -84,11 +83,12 @@ const CertificationAdmin = () => {
   };
 
   // Handle file input change and convert to base64
-  const handleFileChange = async (e) => {
+  const handleFileChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (!isSupportedImageFile(file)) {
-        showMessage('Use a PNG, JPG, JPEG, or WebP image', 'error');
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        showMessage('Please Select an Image File', 'error');
         return;
       }
 
@@ -98,15 +98,14 @@ const CertificationAdmin = () => {
         return;
       }
 
-      try {
-        const imageBase64 = await imageFileToDataUrl(file);
+      const reader = new FileReader();
+      reader.onload = (event) => {
         setFormData(prev => ({
           ...prev,
-          image_base64: imageBase64
+          image_base64: event.target.result
         }));
-      } catch (error) {
-        showMessage(error.message, 'error');
-      }
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -450,7 +449,7 @@ const CertificationAdmin = () => {
             id="image"
             name="image"
             onChange={handleFileChange}
-            accept={SUPPORTED_IMAGE_ACCEPT}
+            accept="image/*"
             style={styles.fileInput}
           />
           {formData.image_base64 && (

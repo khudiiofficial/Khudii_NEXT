@@ -1012,6 +1012,183 @@ export default function KhudiiSeoIndexingSettings({
         </div>
       </div>
 
+      {/* Google Search Console & Google Analytics 4 (GA4) Configuration */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+        {/* Google Search Console Card */}
+        <div
+          id="gsc-config-card"
+          className="p-6 rounded-3xl bg-slate-50/80 border border-slate-200 flex flex-col gap-5 shadow-2xs"
+        >
+          <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-blue-500/10 text-[#02236E] flex items-center justify-center font-bold">
+                <Globe className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 m-0">Google Search Console</h3>
+                <p className="text-[11px] text-slate-500 m-0">
+                  Verify website ownership and submit sitemaps to Google.
+                </p>
+              </div>
+            </div>
+            <span
+              className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
+                googleSearchConsoleCode
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  : 'bg-slate-200 text-slate-600 border-slate-300'
+              }`}
+            >
+              {googleSearchConsoleCode ? '✓ Configured' : 'Not Connected'}
+            </span>
+          </div>
+
+          <div>
+            <label htmlFor="gsc-verification-input" className="block text-xs font-bold text-slate-700 mb-1.5">
+              HTML Verification Code / Tag
+            </label>
+            <input
+              id="gsc-verification-input"
+              type="text"
+              value={googleSearchConsoleCode}
+              onChange={(e) => {
+                let val = e.target.value.trim();
+                const metaMatch = val.match(/content=["']([^"']+)["']/i) || val.match(/content=([^\s>]+)/i);
+                if (metaMatch && metaMatch[1]) {
+                  val = metaMatch[1].trim();
+                }
+                val = val.replace(/^google-site-verification[:=]\s*/i, '').trim();
+                val = val.replace(/^["'<]+|[>"']+$/g, '').trim();
+                updateField('google_site_verification', val);
+              }}
+              placeholder="e.g. d_y3Z59b09vF6P8_..."
+              className="w-full p-3 rounded-xl border border-slate-300 bg-white text-xs font-mono font-medium text-slate-900 outline-none focus:border-[#02236E] transition-colors"
+            />
+            <span className="text-[11px] text-slate-500 block mt-1.5">
+              Paste either your verification code or the full{' '}
+              <code className="bg-slate-200/80 px-1 py-0.5 rounded text-[10px] text-slate-800">
+                &lt;meta name=&quot;google-site-verification&quot;&gt;
+              </code>{' '}
+              tag provided by Google Search Console.
+            </span>
+          </div>
+
+          <div className="p-4 bg-white rounded-2xl border border-slate-200 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-bold text-slate-800">Submit to Google Search Console</span>
+              <div className="flex items-center gap-3">
+                <a
+                  href="/sitemap.xml"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-bold text-slate-600 hover:text-[#02236E] hover:underline flex items-center gap-1"
+                >
+                  sitemap.xml <ExternalLink className="w-3 h-3" />
+                </a>
+                <a
+                  href="https://search.google.com/search-console"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-bold text-[#02236E] hover:underline flex items-center gap-1"
+                >
+                  Open Search Console <ExternalLink className="w-3 h-3" />
+                </a>
+              </div>
+            </div>
+            <p className="text-[11px] text-slate-500 m-0 leading-relaxed">
+              Save your verification code, verify ownership in Google Search Console, then navigate to{' '}
+              <strong>Sitemaps</strong> in GSC and submit{' '}
+              <code className="text-[#02236E] font-bold">sitemap.xml</code>.
+            </p>
+          </div>
+        </div>
+
+        {/* Google Analytics 4 (GA4) Card */}
+        <div
+          id="ga4-config-card"
+          className="p-6 rounded-3xl bg-slate-50/80 border border-slate-200 flex flex-col gap-5 shadow-2xs"
+        >
+          <div className="flex items-center justify-between border-b border-slate-200/80 pb-3">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-orange-500/10 text-orange-600 flex items-center justify-center font-bold">
+                📊
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 m-0">Google Analytics 4 (GA4)</h3>
+                <p className="text-[11px] text-slate-500 m-0">
+                  Live visitor tracking and user behavior analytics.
+                </p>
+              </div>
+            </div>
+            <span
+              className={`text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${
+                googleAnalyticsId && googleAnalyticsEnabled
+                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                  : googleAnalyticsId
+                  ? 'bg-amber-100 text-amber-800 border-amber-300'
+                  : 'bg-slate-200 text-slate-600 border-slate-300'
+              }`}
+            >
+              {googleAnalyticsId && googleAnalyticsEnabled
+                ? '● Active'
+                : googleAnalyticsId
+                ? 'Paused'
+                : 'Inactive'}
+            </span>
+          </div>
+
+          <div>
+            <label htmlFor="ga4-measurement-input" className="block text-xs font-bold text-slate-700 mb-1.5">
+              GA4 Measurement ID
+            </label>
+            <input
+              id="ga4-measurement-input"
+              type="text"
+              value={googleAnalyticsId}
+              onChange={(e) => {
+                let val = e.target.value.trim();
+                const idMatch = val.match(/\b(G-[A-Z0-9]+)\b/i);
+                if (idMatch && idMatch[1]) {
+                  val = idMatch[1];
+                }
+                val = val.toUpperCase().trim();
+                updateField('ga_id', val);
+              }}
+              placeholder="e.g. G-XXXXXXXXXX"
+              className="w-full p-3 rounded-xl border border-slate-300 bg-white text-xs font-mono font-medium text-slate-900 outline-none focus:border-[#02236E] transition-colors"
+            />
+            <span className="text-[11px] text-slate-500 block mt-1.5">
+              Found in Google Analytics &gt; Admin &gt; Data Streams &gt; Web stream details.
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between p-3.5 bg-white rounded-xl border border-slate-200 gap-4">
+            <div>
+              <span className="text-xs font-bold text-slate-800 block">Enable Global Tracking</span>
+              <span className="text-[11px] text-slate-500">
+                Inject gtag.js script across all public website pages.
+              </span>
+            </div>
+            <Switch
+              checked={googleAnalyticsEnabled}
+              onChange={(checked) => updateField('google_analytics_enabled', checked)}
+              label="Enable Global Tracking"
+            />
+          </div>
+
+          <div className="flex items-center justify-between px-4 py-3 bg-white rounded-2xl border border-slate-200">
+            <span className="text-xs font-bold text-slate-700">Google Analytics Console</span>
+            <a
+              href="https://analytics.google.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-bold text-[#02236E] hover:underline flex items-center gap-1"
+            >
+              Open Google Analytics <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </div>
+      </div>
+
       {/* Search Engine Indexing Readiness Checklist — Complete 12-Card Real-Time Reactive Matrix (Zero Gaps) */}
       <div className="p-6 rounded-3xl bg-white border border-slate-200 flex flex-col gap-4 shadow-2xs">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -1032,27 +1209,64 @@ export default function KhudiiSeoIndexingSettings({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {readinessChecklist.map((item) => (
-            <div
-              key={item.id}
-              className="p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between transition-all hover:bg-slate-100/70"
-            >
-              <span className="text-xs font-bold text-slate-800">{item.label}</span>
-              <span
-                className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
-                  item.type === 'emerald'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : item.type === 'red'
-                    ? 'bg-red-100 text-red-800'
-                    : item.type === 'amber'
-                    ? 'bg-amber-100 text-amber-800'
-                    : 'bg-slate-200 text-slate-600'
+          {readinessChecklist.map((item) => {
+            const targetInputId =
+              item.id === 'gsc'
+                ? 'gsc-verification-input'
+                : item.id === 'ga4'
+                ? 'ga4-measurement-input'
+                : null;
+            return (
+              <div
+                key={item.id}
+                role={targetInputId ? 'button' : undefined}
+                tabIndex={targetInputId ? 0 : undefined}
+                onClick={
+                  targetInputId
+                    ? () => {
+                        const el = document.getElementById(targetInputId);
+                        if (el) {
+                          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          el.focus();
+                        }
+                      }
+                    : undefined
+                }
+                onKeyDown={
+                  targetInputId
+                    ? (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          const el = document.getElementById(targetInputId);
+                          if (el) {
+                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            el.focus();
+                          }
+                        }
+                      }
+                    : undefined
+                }
+                className={`p-3 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between transition-all hover:bg-slate-100/70 ${
+                  targetInputId ? 'cursor-pointer hover:border-[#02236E]/40' : ''
                 }`}
               >
-                {item.status}
-              </span>
-            </div>
-          ))}
+                <span className="text-xs font-bold text-slate-800">{item.label}</span>
+                <span
+                  className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                    item.type === 'emerald'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : item.type === 'red'
+                      ? 'bg-red-100 text-red-800'
+                      : item.type === 'amber'
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-slate-200 text-slate-600'
+                  }`}
+                >
+                  {item.status}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 

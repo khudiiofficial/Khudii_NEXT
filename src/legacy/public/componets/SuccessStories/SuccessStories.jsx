@@ -57,7 +57,7 @@
 //    <>
 //    <div className={`${styles.class3}`}>
 
-//     <div className="max-w-[1240px] w-full mx-auto relative px-4">
+//     <div className="max-w-[1280px] w-full mx-auto relative px-4">
 //   <div className="flex items-center justify-between py-8">
 
 //     <div className={`${styles.ssh_left} flex-shrink-0 invisible`}>
@@ -95,7 +95,7 @@
 
 
 
-//     <div className="max-w-[1240px] w-full mx-auto pb-6 px-4 sm:px-6">
+//     <div className="max-w-[1280px] w-full mx-auto pb-6 px-4 sm:px-6">
 //   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
 //     {arr.map((ele, index) => (
 //       <Link 
@@ -129,7 +129,7 @@
 //             <div className={`${styles.newparent} flex flex-cols-1 sm:flex-cols-1 md:flex-cols-1 lg:flex-cols-2`}>
 
 //                 <div className="w-full px-[5%] items-center justify-center lg:px-0">
-//                     <div className="max-w-[1240px] mx-auto">
+//                     <div className="max-w-[1280px] mx-auto">
 //                         <div className="grid grid-cols-1 lg:grid-cols-[60%_40%]">
 
 //                             <div className="py-6 lg:py-8 flex flex-col gap-3">
@@ -242,11 +242,9 @@ const SuccessStories = ({
       <div className={`${styles.class3}`}>
         {/* Header Section with optional Title and Action Button */}
         {(showTitle !== false && (heading || heading === undefined)) || (showButton !== false && (buttonText || buttonText === undefined)) ? (
-          <div className="max-w-[1240px] w-full mx-auto relative px-4">
+          <div className="max-w-[1280px] w-full mx-auto relative px-4">
             <div className="flex items-center justify-between py-8">
-              <div className="flex-shrink-0 invisible hidden sm:block w-36" aria-hidden="true">
-                <span>spacer</span>
-              </div>
+              <div className="flex-shrink-0 hidden sm:block w-36" aria-hidden="true" />
 
               <div className="flex-1 text-center">
                 {showTitle !== false && (
@@ -285,7 +283,7 @@ const SuccessStories = ({
         ) : null}
 
         {/* Stories Grid with improved accessibility */}
-        <div className="max-w-[1240px] w-full mx-auto pb-6 px-4 sm:px-6">
+        <div className="max-w-[1280px] w-full mx-auto pb-6 px-4 sm:px-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             {arr.map((ele, index) => (
               <Link
@@ -348,7 +346,7 @@ const SuccessStories = ({
             <div className={styles.sample}>
               <div className={`${styles.newparent} flex flex-cols-1 sm:flex-cols-1 md:flex-cols-1 lg:flex-cols-2`}>
                 <div className="w-full px-[5%] items-center justify-center lg:px-0">
-                  <div className="max-w-[1240px] mx-auto">
+                  <div className="max-w-[1280px] mx-auto">
                     <div className="grid grid-cols-1 lg:grid-cols-[60%_40%]">
                       <div className="py-6 lg:py-8 flex flex-col gap-3">
                         <h3 className={`${styles.title_flood} text-white lg:text-[32px] md:text-2xl text-xl font-bold mb-2 md:mb-4 text-left lg:text-left flex-wrap`}>

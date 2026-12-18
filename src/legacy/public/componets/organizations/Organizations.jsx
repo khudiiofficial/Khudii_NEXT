@@ -28,7 +28,7 @@
 
 // return (
 //     <section className="bg-[#f8fafc]">
-//       <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+//       <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
 //         <div className="flex flex-wrap items-center">
 
 //   <div className={`${styles.org_sec_left} flex-shrink-0 invisible`}>
@@ -179,15 +179,11 @@ function OrganizationsSection() {
 
   return (
     <section className="bg-[#f8fafc]" aria-label="Organizations section">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6">
         {/* Header Section with improved accessibility */}
         <div className="flex flex-wrap items-center">
-          {/* Left spacer - hidden but maintains layout */}
-          <div className={`${styles.org_sec_left} flex-shrink-0 invisible`} aria-hidden="true">
-            <span className="inline-block font-semibold text-[#E3001C]">
-              Explore Organizations
-            </span>
-          </div>
+          {/* Left spacer maintains balanced centering without hidden text */}
+          <div className={`${styles.org_sec_left} flex-shrink-0`} aria-hidden="true" />
 
           {/* Centered heading */}
           <div className="flex-1 text-center">
@@ -203,7 +199,7 @@ function OrganizationsSection() {
           <div className={styles.exp_org_btn}>
             <Link
               to="/organizations/"
-              className="inline-flex items-center font-medium group bg-[#02236E] px-3 py-1.5 rounded-xl text-white hover:text-[#02236E] hover:bg-blue-100"
+              className="inline-flex items-center font-medium group bg-[#02236E] px-4 py-2 rounded-xl text-white hover:bg-blue-900 transition-colors text-xs shrink-0 no-underline shadow-xs"
               aria-label="Explore all organizations"
             >
               Explore Organizations
@@ -270,7 +266,7 @@ function OrganizationsSection() {
                 <div className="p-5 sm:p-6">
                   <h3
                     id={`org-title-${org.id || idx}`}
-                    className="h-[50px] text-lg sm:text-xl font-semibold text-[#02236E] mb-2 transition-colors line-clamp-2"
+                    className="max-h-[60px] text-lg sm:text-xl font-semibold text-[#02236E] mb-2 transition-colors line-clamp-2"
                   >
                     {org.name}
                   </h3>
@@ -279,7 +275,7 @@ function OrganizationsSection() {
                     {org.description
                       ? org.description
                         .replace(/<[^>]*>/g, '')
-                        .substring(0, 120) + (org.description.length > 120 ? '...' : '')
+                        .substring(0, 140) + (org.description.length > 140 ? '...' : '')
                       : 'Empowering communities through sustainable initiatives.'}
                   </p>
 

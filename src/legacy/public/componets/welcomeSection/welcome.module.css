@@ -8,7 +8,7 @@
 }
 .pad {
   
-    width: 1240px;
+    width: 1280px;
   border-radius: 20px;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -203,7 +203,7 @@
 }
 
 .pad {
-  width: 1240px;
+  width: 1280px;
   max-width: 100%;
   border-radius: 20px;
   display: grid;
@@ -411,7 +411,7 @@
 }
 
 .pad {
-  width: 1240px;
+  width: 1280px;
   max-width: 100%;
   border-radius: 20px;
   display: grid;
@@ -435,11 +435,13 @@
   margin-bottom: 1rem;
   word-wrap: break-word; /* Allow long words to break */
   overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .newclass {
   word-wrap: break-word;
   overflow-wrap: break-word;
+  hyphens: auto;
   text-align: justify;
   line-height: 1.6;
   font-size: 1.1rem;

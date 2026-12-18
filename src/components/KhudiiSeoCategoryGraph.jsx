@@ -3,7 +3,7 @@ import {useMemo} from 'react';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip,Legend} from 'recharts';
 import {evaluateSeo} from '@/components/KhudiiSeoWorkspace';
 const series=[
- {id:'traditional',label:'Traditional SEO',color:'#1d4ed8'},
+ {id:'traditional',label:'Traditional SEO',color:'#02236e'},
  {id:'alt',label:'Alt Texts',color:'#0d9488'},
  {id:'geo',label:'GEO (Generative AI)',color:'#d97706'},
  {id:'aeo',label:'AEO (Voice & Answer)',color:'#7c3aed'},

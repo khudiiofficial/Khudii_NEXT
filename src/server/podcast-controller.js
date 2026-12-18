@@ -47,7 +47,7 @@ async function saveSeo(conn, id, data) {
     [id, data.seo_title, data.seo_description, data.seo_keywords, data.seo_image]);
 }
 export async function getPublishedPodcasts(_req, res) {
-  try { await ensurePodcastSeo(); const [rows] = await pool.query(`SELECT ${fields} ${joined} WHERE p.is_published=1 ORDER BY p.sort_order ASC,p.created_at DESC,p.id DESC`); return res.json({ items: rows }); }
+  try { await ensurePodcastSeo(); const [rows] = await pool.query(`SELECT ${fields} ${joined} WHERE p.is_published=1 ORDER BY CASE WHEN p.sort_order IS NULL THEN 0 ELSE 1 END,p.sort_order ASC,p.created_at DESC,p.id DESC`); return res.json({ items: rows }); }
   catch (e) { return sqlError(res, e, 'public-list'); }
 }
 export async function getPublishedPodcastBySlug(slug) {
@@ -56,7 +56,7 @@ export async function getPublishedPodcastBySlug(slug) {
   return rows[0] || null;
 }
 export async function listAdminPodcasts(_req, res) {
-  try { await ensurePodcastSeo(); const [rows] = await pool.query(`SELECT ${fields} ${joined} ORDER BY p.sort_order ASC,p.created_at DESC,p.id DESC`); return res.json({ items: rows }); }
+  try { await ensurePodcastSeo(); const [rows] = await pool.query(`SELECT ${fields} ${joined} ORDER BY CASE WHEN p.sort_order IS NULL THEN 0 ELSE 1 END,p.sort_order ASC,p.created_at DESC,p.id DESC`); return res.json({ items: rows }); }
   catch (e) { return sqlError(res, e, 'admin-list'); }
 }
 export async function getAdminPodcast(req, res) {

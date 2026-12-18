@@ -40,7 +40,7 @@ import { alertNotice, confirmDialog, showSuccess, showError } from '@/lib/dialog
 const MODULE_CONFIG = {
   organizations: { label: 'Organizations', bg: '#ECFDF5', text: '#047857', border: '#A7F3D0', icon: Building2 },
   podcasts: { label: 'Podcasts', bg: '#FFFBEB', text: '#B45309', border: '#FDE68A', icon: Video },
-  pages: { label: 'Pages', bg: '#EFF6FF', text: '#1D4ED8', border: '#BFDBFE', icon: Layers },
+  pages: { label: 'Pages', bg: '#EFF6FF', text: '#02236e', border: '#BFDBFE', icon: Layers },
   blogs: { label: 'Blogs', bg: '#FAF5FF', text: '#7E22CE', border: '#E9D5FF', icon: BookOpen },
   users: { label: 'Users', bg: '#E0F2FE', text: '#0369A1', border: '#BAE6FD', icon: Users },
   enquiries: { label: 'Enquiries', bg: '#FFF1F2', text: '#BE123C', border: '#FECDD3', icon: Mail },
@@ -170,7 +170,7 @@ export default function ActivityLogsClient() {
         setIsRefreshing(false);
       }
     },
-    [pagination.page, pagination.pageSize, search, selectedAction, selectedEntity, selectedUser, selectedDateRange]
+    [pagination.page, pagination.pageSize, selectedAction, selectedEntity, selectedUser, selectedDateRange]
   );
 
   useEffect(() => {

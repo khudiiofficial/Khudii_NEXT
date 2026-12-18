@@ -74,12 +74,12 @@
 //   },[])
 //   return (
 //     <section className="pt-6 pb-8 px-5">
-//       <div className="max-w-[1240px] mx-auto">
+//       <div className="max-w-[1280px] mx-auto">
 //         <div className="flex flex-wrap justify-center gap-4 sm:gap-8 md:gap-4">
 //           {items.map((item, idx) => (
 //             <div
 //               key={idx}
-//               className="flex-1 min-w-[300px] sm:min-w-[320px] md:min-w-[360px] max-w-[380px] 
+//               className="flex-1 min-w-[300px] sm:min-w-[320px] md:min-w-[360px] max-w-[420px] 
 //                          bg-[#E6EDFF] rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300
 //                          p-5 sm:p-4 flex flex-col items-center justify-center ext-center"
 //             >
@@ -128,9 +128,9 @@ const Vision = () => {
 
   return (
     <section aria-labelledby="vision-heading" className="pt-6 pb-8 px-5">
-      <div className="max-w-[1240px] mx-auto">
+      <div className="max-w-[1280px] mx-auto">
 
-        {/* SECTION HEADING (hidden but accessible) */}
+        {/* HEADING (hidden but accessible) */}
         <h2 id="vision-heading" className="sr-only">
           Vision, Mission and Goals
         </h2>
@@ -139,7 +139,7 @@ const Vision = () => {
           {items.map((item, idx) => (
             <li
               key={idx}
-              className="flex-1 min-w-[300px] sm:min-w-[320px] md:min-w-[360px] max-w-[380px] 
+              className="flex-1 min-w-[300px] sm:min-w-[320px] md:min-w-[360px] max-w-[420px] 
                          bg-[#dbe4ff] rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300
                          p-5 sm:p-4 flex flex-col items-center justify-center text-center"
             >

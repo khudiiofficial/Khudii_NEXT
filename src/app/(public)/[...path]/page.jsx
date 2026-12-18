@@ -1,5 +1,5 @@
 import {notFound,redirect,permanentRedirect} from 'next/navigation';
-import {resolveRedirect} from '@/server/site-diagnostics';
+import {resolveRedirect, recordServer404} from '@/server/site-diagnostics';
 import {findPublishedPage} from '@/server/cms-v2/controller';
 import {cmsV2Metadata} from '@/server/cms-v2/metadata';
 import CmsV2Sections from '@/components/CmsV2Sections';
@@ -10,8 +10,8 @@ export async function generateMetadata({params}){const path=await asPath(params)
 export default async function PublicCatchAll({params}){
   const path=await asPath(params);
   const matched=await resolveRedirect(path);
-  if(matched){if(matched.status===308)permanentRedirect(matched.target);redirect(matched.target);}
+  if(matched){if(matched.status===308||matched.status===301)permanentRedirect(matched.target);redirect(matched.target);}
   const page=await findPublishedPage(path).catch(error=>{console.error('[CMS page]',error?.code||error?.message);return null});
-  if(!page)notFound();
+  if(!page){await recordServer404(path);notFound();}
   return <CmsV2Sections page={page}/>;
 }

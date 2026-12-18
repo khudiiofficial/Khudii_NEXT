@@ -338,7 +338,7 @@ const ClientFeedbacks = () => {
 
   return (
     <section className="py-16 bg-gradient-to-br from-blue-50 to-indigo-100">
-      <div className="max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Message Display */}
         {message && (
           <div className={`fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg ${messageType === 'error'

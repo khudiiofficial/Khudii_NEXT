@@ -207,7 +207,7 @@ const EventsAdminPanel = () => {
 
   return (
     <div style={{
-      maxWidth: '1240px',
+      maxWidth: '1280px',
       margin: '0 auto',
       padding: '20px',
       fontFamily: 'Arial, sans-serif'

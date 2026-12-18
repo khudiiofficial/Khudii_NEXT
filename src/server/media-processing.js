@@ -1,4 +1,6 @@
-import ftp from 'basic-ftp';
+import { Client } from 'basic-ftp';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import db from './admin-backend/Database/oldDB.js';
 import {PassThrough,Readable} from 'node:stream';
 import {pipeline} from 'node:stream/promises';
@@ -16,19 +18,35 @@ async function streamToBuffer(client,name){
 export async function processMediaImage(req,res){
  const base=(process.env.FTP_BASE_URL||'https://media.khudii.com').replace(/\/$/,'');
  const {url,operation,width,height}=req.body||{};
- if(typeof url!=='string'||!url.startsWith(base+'/'))return res.status(422).json({message:'Only media hosted in the configured Khudii FTP root can be processed'});
- const filename=decodeURIComponent(url.slice(base.length+1));
- if(!/^[a-zA-Z0-9._-]{1,180}$/.test(filename)||filename.includes('..')||!/\.(jpe?g|png|webp|avif)$/i.test(filename))return res.status(422).json({message:'Unsupported or unsafe media filename'});
+ if(typeof url!=='string'||!url.trim())return res.status(422).json({message:'Media URL is required'});
+ const isFtp=url.startsWith(base+'/');
+ const isLocal=url.startsWith('/')&&!url.startsWith('//');
+ if(!isFtp&&!isLocal)return res.status(422).json({message:'Only media hosted in Khudii FTP or local public storage can be processed'});
+ const rawRel=isFtp?decodeURIComponent(url.slice(base.length+1)):decodeURIComponent(url.slice(1));
+ const filename=path.basename(rawRel);
+ if(!/^[a-zA-Z0-9._-]{1,180}$/.test(filename)||rawRel.includes('..')||!/\.(jpe?g|png|webp|avif)$/i.test(filename))return res.status(422).json({message:'Unsupported or unsafe media filename'});
  if(!['optimize','render'].includes(operation))return res.status(422).json({message:'Unknown operation'});
  if(operation==='render'&&(!Number.isInteger(width)||width<40||width>5000||!Number.isInteger(height)||height<20||height>5000))return res.status(422).json({message:'Rendering needs measured frontend width and height'});
- const client=new ftp.Client(60000);
+ const client=isFtp?new Client(60000):null;
  try{
-  await client.access(readConfig());await client.cd(process.env.FTP_UPLOAD_DIR||'/media');
-  const actualSize=await client.size(filename);
-  if(actualSize>LIMIT)return res.status(422).json({message:'Image is too large for safe processing'});
-  if(operation==='optimize'&&actualSize<=100*1024)return res.json({success:true,skipped:true,reason:'Already 100 KB or smaller'});
   let sharp;try{sharp=(await import('sharp')).default}catch{return res.status(503).json({message:'Sharp dependency is unavailable; install it before processing images'});}
-  const original=await streamToBuffer(client,filename);
+  let original, localFullPath=null;
+  if(isFtp){
+   await client.access(readConfig());await client.cd(process.env.FTP_UPLOAD_DIR||'/media');
+   const actualSize=await client.size(filename);
+   if(actualSize>LIMIT)return res.status(422).json({message:'Image is too large for safe processing'});
+   if(operation==='optimize'&&actualSize<=100*1024)return res.json({success:true,skipped:true,reason:'Already 100 KB or smaller'});
+   original=await streamToBuffer(client,filename);
+  }else{
+   const publicRoot=path.resolve(process.cwd(),'public');
+   localFullPath=path.resolve(publicRoot,rawRel);
+   if(!localFullPath.startsWith(publicRoot+path.sep))return res.status(422).json({message:'Invalid local media path'});
+   const stat=await fs.stat(localFullPath).catch(()=>null);
+   if(!stat||!stat.isFile())return res.status(404).json({message:'Local media file not found'});
+   if(stat.size>LIMIT)return res.status(422).json({message:'Image is too large for safe processing'});
+   if(operation==='optimize'&&stat.size<=100*1024)return res.json({success:true,skipped:true,reason:'Already 100 KB or smaller'});
+   original=await fs.readFile(localFullPath);
+  }
   const meta=await sharp(original,{limitInputPixels:40_000_000}).metadata();
   if(!meta.width||!meta.height||!['jpeg','png','webp','avif'].includes(meta.format)||meta.pages>1)return res.status(422).json({message:'Animated, unknown or oversized images cannot be processed'});
   if(operation==='render'&&meta.width<=width&&meta.height<=height)return res.json({success:true,skipped:true,reason:'Original dimensions already fit rendered size'});
@@ -41,14 +59,19 @@ export async function processMediaImage(req,res){
   else editor=editor.avif({quality:55,effort:5});
   const result=await editor.toBuffer();
   if(result.length>=original.length)return res.json({success:true,skipped:true,reason:'No byte saving from processing',before:original.length,after:original.length});
-  // Save a reversible copy on FTP before altering the stable URL referenced by content.
   const backup=filename+'.backup-'+Date.now();
-  await client.uploadFrom(Readable.from(original),backup);
-  try{
-   await client.uploadFrom(Readable.from(result),filename);
-   if(await client.size(filename)!==result.length)throw new Error('Uploaded image size did not verify');
-  }catch(error){await client.uploadFrom(Readable.from(original),filename).catch(()=>{});throw error}
+  if(isFtp){
+   await client.uploadFrom(Readable.from(original),backup);
+   try{
+    await client.uploadFrom(Readable.from(result),filename);
+    if(await client.size(filename)!==result.length)throw new Error('Uploaded image size did not verify');
+   }catch(error){await client.uploadFrom(Readable.from(original),filename).catch(()=>{});throw error}
+  }else{
+   await fs.writeFile(localFullPath+'.backup-'+Date.now(),original).catch(()=>{});
+   await fs.writeFile(localFullPath,result);
+  }
+  await db.promise().execute('UPDATE khudii_media_metadata SET byte_size=? WHERE url=?',[result.length,url]).catch(()=>{});
   try{await db.promise().execute('INSERT INTO khudii_media_processing_logs (media_url,operation,before_bytes,after_bytes,original_width,original_height,backup_file) VALUES (?,?,?,?,?,?,?)',[url,operation,original.length,result.length,meta.width,meta.height,backup]);}catch(error){console.error('[media audit]',error?.code||error?.message)}
   res.set('Cache-Control','no-store');return res.json({success:true,skipped:false,before:original.length,after:result.length,width:meta.width,height:meta.height,backup});
- }catch(e){console.error('[media processing]',e?.message);return res.status(503).json({message:'Image processing failed; check FTP permissions, image format, or storage availability'});}finally{client.close()}
+ }catch(e){console.error('[media processing]',e?.message);return res.status(503).json({message:'Image processing failed; check storage permissions, image format, or availability'});}finally{client?.close()}
 }

@@ -128,7 +128,7 @@ call()
   {arr.map((ele, index) => (
     <li key={index}>
       <Link 
-        to={`/${ele.slug}`} 
+        to={ele.slug ? `/categories/${String(ele.slug).replace(/^\/+/, '')}` : '/categories'} 
         className={styles.class1}
         aria-label={`View ${ele.name} sector`}
       >
@@ -136,9 +136,10 @@ call()
           src={ele.src} 
           className={styles.class2} 
           alt={`${ele.name} sector illustration`}
-          loading="lazy"
-          width="280"
-          height="160"
+          loading="eager"
+          decoding="async"
+          width="100"
+          height="100"
         />
         <h2 className={styles.class4}>{ele.name}</h2>
         <p className={styles.class3}>{ele.description}</p>

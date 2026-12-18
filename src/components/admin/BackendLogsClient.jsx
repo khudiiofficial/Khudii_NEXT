@@ -59,6 +59,7 @@ export default function BackendLogsClient() {
   const [copied, setCopied] = useState(false);
   const [testing, setTesting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [clearing, setClearing] = useState(false);
 
   const load = useCallback(
     async (nextPage = 1, silent = false) => {
@@ -178,6 +179,30 @@ export default function BackendLogsClient() {
     }
   };
 
+  const handleClearLogs = async () => {
+    if (clearing) return;
+    if (!window.confirm('Clear backend logs older than 30 days?')) return;
+    setClearing(true);
+    setNotice('');
+    setError('');
+    try {
+      const r = await fetch(`${BASE}/clear`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json', 'x-khudii-surface': 'admin' },
+        body: JSON.stringify({ mode: 'older_than_30_days' }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.success) throw new Error(data.message || 'Failed to clear logs');
+      setNotice(`Cleared ${data.cleared || 0} backend log entries older than 30 days.`);
+      void load(1);
+    } catch (err) {
+      setError('Clear logs failed: ' + err.message);
+    } finally {
+      setClearing(false);
+    }
+  };
+
   const badgeColor = (type) => {
     const t = String(type || '').toLowerCase();
     if (t === 'success') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -220,6 +245,14 @@ export default function BackendLogsClient() {
             className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
           >
             {testing ? 'Testing...' : 'Test logger'}
+          </button>
+          <button
+            type="button"
+            disabled={clearing}
+            onClick={handleClearLogs}
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm font-bold text-rose-700 hover:bg-rose-100 transition-colors shadow-sm disabled:opacity-50 cursor-pointer"
+          >
+            {clearing ? 'Clearing...' : 'Clear >30d'}
           </button>
           <button
             type="button"

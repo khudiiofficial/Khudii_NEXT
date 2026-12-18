@@ -6,7 +6,7 @@ export async function listOrderedOrganizations(req,res){
     const [rows]=await pool.query(`SELECT i.id,i.name,i.description,i.category,i.slug,i.introductory_image_path,i.deletestatus,i.status,i.created_at,o.sort_order
       FROM items i LEFT JOIN khudii_content_order o ON o.entity_type='organizations' AND o.entity_id=i.id
       WHERE COALESCE(i.deletestatus,0)=0 AND i.deleted_at IS NULL
-      ORDER BY CASE WHEN o.sort_order IS NULL THEN 1 ELSE 0 END,o.sort_order ASC,i.id DESC LIMIT 2000`);
+      ORDER BY CASE WHEN o.sort_order IS NULL THEN 0 ELSE 1 END,o.sort_order ASC,i.id DESC LIMIT 2000`);
     res.set('Cache-Control','no-store');return res.json({success:true,items:rows});
   }catch(error){console.error('[organizations list]',error?.code||error?.message);return res.status(503).json({success:false,message:'Could not load organizations. Import khudii_admin_upgrade.sql before using the new ordering feature.'});}
 }

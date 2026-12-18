@@ -1,10 +1,12 @@
-import { notFound } from 'next/navigation';
+import { notFound, redirect, permanentRedirect } from 'next/navigation';
 import { publicPageSeo } from '@/server/seo-intelligence';
 import { getPublicSeoDefaults } from '@/server/public-seo-defaults';
 import { getPublishedPodcastBySlug } from '@/server/podcast-controller';
+import { resolveRedirect, recordServer404 } from '@/server/site-diagnostics';
 import PodcastEpisodeCards from '@/components/podcast/PodcastEpisodeCards';
 import CmsPageLayout from '@/components/CmsPageLayout';
 import PageHeader from '@/legacy/public/componets/PageHeader/PageHeader';
+import PublicSeoJsonLd from '@/components/PublicSeoJsonLd';
 import { formatSeoTitle, formatSeoDescription, plainText } from '@/lib/seo';
 
 export const dynamic='force-dynamic';
@@ -45,17 +47,11 @@ export async function generateMetadata({params}){
   };
 }
 export default async function PodcastEpisodePage({params}){
-  const episode=await getEpisode(params);if(!episode)notFound();
+  const {slug}=await params;
+  const r=await resolveRedirect('/podcast/'+slug);
+  if(r){if(r.status===308||r.status===301)permanentRedirect(r.target);redirect(r.target);}
+  const episode=await getEpisode(params);if(!episode){await recordServer404('/podcast/'+slug);notFound();}
   const desc = plainText(episode.description || episode.seo_description || episode.title);
-  const jsonLd={
-    '@context':'https://schema.org',
-    '@type':'VideoObject',
-    name:episode.title,
-    description:formatSeoDescription(desc, episode.title),
-    thumbnailUrl:episode.seo_image||`https://i.ytimg.com/vi/${episode.youtube_id}/hqdefault.jpg`,
-    embedUrl:`https://www.youtube-nocookie.com/embed/${episode.youtube_id}`,
-    url:`https://www.youtube.com/watch?v=${episode.youtube_id}`
-  };
   return (
     <CmsPageLayout slug="/podcast/[slug]">
       <PageHeader title={episode.title} breadcrumbs={[{label:'Home',link:'/'},{label:'Podcast',link:'/podcast'},{label:episode.title}]}/>
@@ -68,7 +64,16 @@ export default async function PodcastEpisodePage({params}){
             The Khudii Podcast features in-depth conversations with prominent humanitarians, medical directors, and community builders across Pakistan, fostering transparent welfare awareness and inspiring national solidarity.
           </p>
         </div>
-        <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(jsonLd).replace(/</g,'\\u003c')}}/>
+        <PublicSeoJsonLd
+          path={`/podcast/${episode.slug}`}
+          entity={{
+            type: 'VideoObject',
+            title: episode.title,
+            description: formatSeoDescription(desc, episode.title),
+            thumbnailUrl: episode.seo_image || `https://i.ytimg.com/vi/${episode.youtube_id}/hqdefault.jpg`,
+            youtube_id: episode.youtube_id,
+          }}
+        />
       </section>
     </CmsPageLayout>
   );

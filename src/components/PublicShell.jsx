@@ -137,53 +137,74 @@ export default function PublicShell({ children }) {
   return (
     <GoogleOAuthProvider clientId={process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || ''}>
       <PublicSeoContext.Provider value={seoValue}>
-        <main id="main-content">
-          <Suspense fallback={null}>
-            <AnalyticsTracker
-              gaId={publicSettings.seo?.ga_id || ''}
-              enabled={publicSettings.seo?.google_analytics_enabled !== false}
-            />
-            <KhudiiAnalyticsTracker surface="frontend" />
-          </Suspense>
-          <CmsPageLayout slug="@global">
-            <Topbar />
-            <DynamicHeader />
-            <Suspense fallback={<LoadingFallback />}>{children}</Suspense>
-            <DynamicFooter />
-            <PublicFormPreferences />
-          </CmsPageLayout>
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[200] focus:rounded-lg focus:bg-[#02236E] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
+        <CmsPageLayout slug="@global">
+          <Topbar />
+          <DynamicHeader />
+          <main id="main-content">
+            <Suspense fallback={null}>
+              <AnalyticsTracker
+                gaId={publicSettings.seo?.ga_id || ''}
+                enabled={publicSettings.seo?.google_analytics_enabled !== false}
+              />
+              <KhudiiAnalyticsTracker surface="frontend" />
+            </Suspense>
+            {children}
+          </main>
+          <DynamicFooter />
+          <PublicFormPreferences />
+        </CmsPageLayout>
           {publicSettings.css?.stylesheet ? <style>{publicSettings.css.stylesheet}</style> : null}
           {showDisclaimer && publicSettings.popup?.enabled && (
-            <div className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-950/70 p-4" role="dialog" aria-modal="true" aria-labelledby="khudii-disclaimer-title">
-              <section className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-                {publicSettings.popup.image && (
-                  <img
-                    src={publicSettings.popup.image}
-                    alt={publicSettings.popup.title || 'Notice banner'}
-                    className="max-h-56 w-full object-cover"
-                  />
-                )}
-                <div className="p-6 md:p-8">
-                  <h2 id="khudii-disclaimer-title" className="text-2xl font-bold text-[#02236E]">
+            <aside
+              className="fixed bottom-4 left-4 right-4 sm:right-auto sm:max-w-md z-[110] rounded-2xl border border-slate-200 bg-white/95 backdrop-blur-md shadow-2xl overflow-hidden"
+              role="region"
+              aria-labelledby="khudii-disclaimer-title"
+            >
+              {publicSettings.popup.image && (
+                <img
+                  src={publicSettings.popup.image}
+                  alt={publicSettings.popup.title || 'Notice banner'}
+                  className="max-h-36 w-full object-cover"
+                />
+              )}
+              <div className="p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 id="khudii-disclaimer-title" className="text-base sm:text-lg font-bold text-[#02236E]">
                     {publicSettings.popup.title || 'Important notice'}
                   </h2>
-                  <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-600">
-                    {publicSettings.popup.message || ''}
-                  </p>
                   <button
                     type="button"
-                    autoFocus
+                    aria-label="Dismiss notice"
                     onClick={() => {
                       try { sessionStorage.setItem('khudii_disclaimer_ack_v1', '1'); } catch { }
                       setShowDisclaimer(false);
                     }}
-                    className="mt-6 rounded-xl bg-[#02236E] px-5 py-3 text-sm font-bold text-white cursor-pointer hover:bg-[#001850]"
+                    className="rounded-lg px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer"
                   >
-                    {publicSettings.popup.button_text || 'Continue'}
+                    Dismiss
                   </button>
                 </div>
-              </section>
-            </div>
+                <p className="mt-2 whitespace-pre-wrap text-xs sm:text-sm leading-6 text-slate-600">
+                  {publicSettings.popup.message || ''}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    try { sessionStorage.setItem('khudii_disclaimer_ack_v1', '1'); } catch { }
+                    setShowDisclaimer(false);
+                  }}
+                  className="mt-3 rounded-xl bg-[#02236E] px-4 py-2 text-xs sm:text-sm font-bold text-white cursor-pointer hover:bg-[#001850]"
+                >
+                  {publicSettings.popup.button_text || 'Continue'}
+                </button>
+              </div>
+            </aside>
           )}
           {isInteracted ? (
             <Suspense fallback={null}>
@@ -192,9 +213,8 @@ export default function PublicShell({ children }) {
               <SocialShare shareTools={publicSettings.share_tools} />
             </Suspense>
           ) : null}
-          <ConsentManager />
+          {publicSettings.cookies?.enabled === true && <ConsentManager />}
           <AskKhudiiChat />
-        </main>
       </PublicSeoContext.Provider>
     </GoogleOAuthProvider>
   );

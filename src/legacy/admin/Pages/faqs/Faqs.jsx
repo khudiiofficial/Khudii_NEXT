@@ -286,7 +286,7 @@ export default function FAQManager() {
         <div>
           <div className="flex items-center gap-2">
             <CircleHelp className="w-6 h-6 text-[#02236E]" />
-            <h1 className="text-2xl md:text-3xl font-semibold text-[#02236E] m-0">FAQ Management</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-[#02236E] m-0">FAQ Management</h1>
           </div>
           <p className="text-xs md:text-sm text-slate-500 mt-1 mb-0">
             Create, edit, organize and publish frequently asked questions for public pages.
@@ -464,8 +464,8 @@ export default function FAQManager() {
                         title="Open FAQs SEO Center"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
                       >
-                        <Sliders size={14} />
-                        SEO
+                        <Sliders size={13} />
+                        SEO Center
                       </button>
 
                       {/* Duplicate */}

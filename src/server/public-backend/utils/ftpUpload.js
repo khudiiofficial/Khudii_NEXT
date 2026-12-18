@@ -1,5 +1,5 @@
 // utils/ftpUpload.js
-import ftp from "basic-ftp";
+import { Client } from "basic-ftp";
 
 const FTP_CONFIG = {
   host: process.env.FTP_HOST,
@@ -22,7 +22,7 @@ const BASE_URL = (process.env.FTP_BASE_URL || 'https://media.khudii.com').replac
  * Returns the public URL of the uploaded file.
  */
 export async function uploadToFTP(fileName, fileBuffer) {
-  const client = new ftp.Client();
+  const client = new Client();
   client.ftp.verbose = false;
   try {
     await client.access(FTP_CONFIG);
@@ -50,7 +50,7 @@ export async function uploadToFTP(fileName, fileBuffer) {
  */
 export async function deleteFromFTP(fileUrl) {
   if (!fileUrl) return;
-  const client = new ftp.Client();
+  const client = new Client();
   client.ftp.verbose = false;
   try {
     await client.access(FTP_CONFIG);
@@ -76,7 +76,7 @@ export async function deleteFromFTP(fileUrl) {
  * Uploads a video file to FTP
  */
 export async function uploadVideoToFTP(fileName, fileBuffer) {
-  const client = new ftp.Client();
+  const client = new Client();
   client.ftp.timeout = 0;
 
   client.ftp.verbose = true;
@@ -103,7 +103,7 @@ export async function uploadVideoToFTP(fileName, fileBuffer) {
 // import { Readable } from "stream";
 
 // export async function uploadVideoToFTP(fileName, fileBuffer) {
-//   const client = new ftp.Client();
+//   const client = new Client();
   
 //   // Disable timeouts for large files
 //   client.ftp.timeout = 0;
@@ -141,7 +141,7 @@ export async function uploadVideoToFTP(fileName, fileBuffer) {
 
 // Alternative method without CD commands
 // async function uploadWithoutCD(fileName, fileBuffer) {
-//   const client = new ftp.Client();
+//   const client = new Client();
 //   client.ftp.timeout = 0;
   
 //   try {
@@ -169,7 +169,7 @@ export async function uploadVideoToFTP(fileName, fileBuffer) {
  */
 export async function deleteVideoFromFTP(videoUrl) {
   if (!videoUrl) return;
-  const client = new ftp.Client();
+  const client = new Client();
   client.ftp.verbose = false;
   try {
     await client.access(FTP_CONFIG);
@@ -230,7 +230,7 @@ export async function deleteVideoFromFTP(videoUrl) {
 
 
 // export async function testFTPConnection() {
-//   const client = new ftp.Client();
+//   const client = new Client();
 //   client.ftp.verbose = true;
 //   client.ftp.log = console.log;
   
@@ -263,7 +263,7 @@ export async function deleteVideoFromFTP(videoUrl) {
 
 
 // export async function findWebRootDirectory() {
-//   const client = new ftp.Client();
+//   const client = new Client();
 //   client.ftp.verbose = true;
   
 //   try {

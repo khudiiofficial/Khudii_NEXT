@@ -517,7 +517,7 @@ export async function syncCmsMediaHandler(req, res) {
     };
 
     const queries = [
-      'SELECT content FROM khudii_cms_pages',
+      'SELECT sections FROM khudii_cms_pages',
       'SELECT payload FROM khudii_page_sections WHERE deleted_at IS NULL',
       'SELECT content FROM khudii_admin_settings',
       'SELECT image, intro FROM document WHERE deletestatus = 0',
@@ -527,8 +527,8 @@ export async function syncCmsMediaHandler(req, res) {
       'SELECT thumbnail_url FROM podcast',
       'SELECT image FROM certifications',
       'SELECT image FROM testimonials',
-      'SELECT image_url FROM crousel_images',
-      'SELECT image_url, mobile_image_url FROM home_sliders',
+      'SELECT image_path AS image_url FROM crousel_images WHERE deleted_at IS NULL',
+      'SELECT image_url FROM home_sliders WHERE deleted_at IS NULL',
     ];
 
     for (const q of queries) {
@@ -548,8 +548,7 @@ export async function syncCmsMediaHandler(req, res) {
 
     for (const u of urls) {
       if (known.has(u)) continue;
-      const storedName = decodeURIComponent(u.split('/').pop() || 'image').slice(0, 200);
-      const name = storedName.match(/^(.+)--[a-z0-9-]+\.[^.]+$/i)?.[1] || storedName;
+      const name = decodeURIComponent(u.split('/').pop() || 'image').slice(0, 200);
       try {
         await pool.query(
           'INSERT IGNORE INTO khudii_media_metadata (url, title, alt_text, caption, trashed) VALUES (?, ?, ?, ?, 0)',

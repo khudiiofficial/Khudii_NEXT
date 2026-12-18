@@ -3,7 +3,6 @@ import { adminConfirm } from '@/lib/admin-dialogs';
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import './FooterAdmin.css';
-import { imageFileToDataUrl, isSupportedImageFile, optimizeImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const APIPath = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
@@ -55,40 +54,34 @@ const FooterAdmin = () => {
     }));
   };
 
-  const handleFileChange = async (e) => {
+  const handleFileChange = (e) => {
     const { name, files } = e.target;
     
     if (files && files[0]) {
       const file = files[0];
-
-      if (!isSupportedImageFile(file)) {
-        setMessage('Use a PNG, JPG, JPEG, or WebP image.');
-        return;
-      }
-      if (file.size > 5 * 1024 * 1024) {
-        setMessage('Image size must be less than 5MB.');
-        return;
-      }
-
-      try {
-        const optimizedFile = await optimizeImageFile(file);
-        const reader = new FileReader();
-        reader.onload = () => {
-          if (name === 'logoimage') {
-            setLogoPreview(reader.result);
-          } else if (name === 'pageimage') {
-            setPagePreview(reader.result);
-          }
-        };
-        reader.onerror = () => setMessage('Unable to prepare the image preview.');
-        reader.readAsDataURL(optimizedFile);
-      } catch (error) {
-        setMessage(error.message);
-      }
+      
+      // Convert file to base64 for preview and upload
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64 = reader.result;
+        if (name === 'logoimage') {
+          setLogoPreview(base64);
+        } else if (name === 'pageimage') {
+          setPagePreview(base64);
+        }
+      };
+      reader.readAsDataURL(file);
     }
   };
 
-  const convertFileToBase64 = (file) => imageFileToDataUrl(file);
+  const convertFileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = error => reject(error);
+    });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -203,7 +196,7 @@ setcap('')
               type="file"
               id="logoimage"
               name="logoimage"
-              accept={SUPPORTED_IMAGE_ACCEPT}
+              accept="image/*"
               onChange={handleFileChange}
             />
             {footerData.logoimage && (
@@ -237,7 +230,7 @@ setcap('')
               type="file"
               id="pageimage"
               name="pageimage"
-              accept={SUPPORTED_IMAGE_ACCEPT}
+              accept="image/*"
               onChange={handleFileChange}
             />
             {footerData.pageimage && (

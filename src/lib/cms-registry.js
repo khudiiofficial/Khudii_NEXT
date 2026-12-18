@@ -1,9 +1,7 @@
-import { SOUL_AT_PEACE_KIND, SOUL_AT_PEACE_TITLE, withSoulAtPeaceSection } from './soul-at-peace.js';
-
 /** Public route audit. Keys are stable content slots, not DOM selectors. */
 const section = (key, title, editor = '', kind = 'existing') => ({ key, title, editor, kind });
 export const CMS_PAGES = [
-  { slug: '/', title: 'Home', sections: [section('carousel','Hero carousel','crousel-images'),section('categories','Sector cards','sectors'),section('welcome','Welcome & introduction','welcome-secton'),section('vision','Vision & mission','vision'),section('stories','Success stories','SuccessStories'),section('organizations','Featured organizations','OrganizationPage'),section('events','News & events','NewsEvents'),section('partners','Partners & certifications','Certifications'),section('blogs','Latest blogs','BlogPage'),section('facebook','Facebook feed','footer')] },
+  { slug: '/', title: 'Home', sections: [section('carousel','Hero carousel','banner-images'),section('categories','Sector cards','sectors'),section('welcome','Welcome & introduction','welcome-secton'),section('vision','Vision & mission','vision'),section('stories','Success stories','SuccessStories'),section('organizations','Featured organizations','OrganizationPage'),section('events','News & events','NewsEvents'),section('partners','Partners & certifications','Certifications'),section('blogs','Latest blogs','BlogPage'),section('facebook','Facebook feed','footer')] },
   { slug:'/about-khudii',title:'About Khudii', sections:[section('header','Page heading','contentAdmin'),section('about','About, mission & expert team','contentAdmin')] },
   { slug:'/organizations',title:'Organizations',sections:[section('header','Page heading','contentAdmin'),section('directory','Organization directory and filters','OrganizationPage')] },
   { slug:'/blogs',title:'Blogs',sections:[section('header','Page heading','contentAdmin'),section('listing','Blog cards and search','BlogPage')] },
@@ -31,10 +29,9 @@ export const CMS_PAGES = [
   { slug:'@global',title:'Global Header & Footer',sections:[section('topbar','Top bar announcements','Topbar'),section('navigation','Navbar menu, branding and links','footer'),section('body','Main public page content (required)','contentAdmin'),section('footer','Footer sections, contact & social links','footer'),section('forms','Shared form labels and validation','form-enquiries','form')] },
 ];
 export const CMS_SECTION_TYPES = [
-  {kind:SOUL_AT_PEACE_KIND,title:SOUL_AT_PEACE_TITLE,group:'Content',description:'Centered logo, community description, photograph and two stacked action buttons'},
   {kind:'richtext',title:'Rich text / article',group:'Content',description:'Article heading, text, image and optional action'},
   {kind:'hero',title:'Hero banner',group:'Highlights',description:'Large heading, background, supporting text and action'},
-  {kind:'carousel',title:'Hero Sliders / Carousel',group:'Connected content',description:'Live active banner slides from database (Homepage Sliders)'},
+  {kind:'carousel',title:'Hero Sliders / Carousel',group:'Connected content',description:'Select active desktop and mobile banners from Banner Images'},
   {kind:'organizations',title:'Featured Organizations Grid',group:'Connected content',description:'Live verified NGOs and charity organizations from database'},
   {kind:'blogs',title:'Latest Blogs Grid',group:'Connected content',description:'Live active published blog posts from database'},
   {kind:'stories',title:'Success Stories Grid',group:'Connected content',description:'Live active published community impact stories from database'},
@@ -58,5 +55,5 @@ export const CMS_SECTION_TYPES = [
   {kind:'notice',title:'Announcement / notice',group:'Highlights',description:'Notice or alert text with optional button'},
   {kind:'divider',title:'Spacer / divider',group:'Layout',description:'Separate sections without extra content'},
 ];
-export const defaultSections = (slug) => withSoulAtPeaceSection(slug, (CMS_PAGES.find(p=>p.slug===slug)?.sections || []).map(s=>({id:s.key,source:s.key,kind:s.kind, title:s.title, visible:true, data:{}})));
+export const defaultSections = (slug) => (CMS_PAGES.find(p=>p.slug===slug)?.sections || []).map(s=>({id:s.key,source:s.key,kind:s.kind, title:s.title, visible:true, data:{}}));
 export const allowedPage = slug => CMS_PAGES.some(p=>p.slug===slug);

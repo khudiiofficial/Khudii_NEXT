@@ -1,8 +1,9 @@
 import {generateKhudiiContentMetadata, getPublicOrganizationBySlug} from '@/server/seo-intelligence';
-import {resolveRedirect} from '@/server/site-diagnostics';
-import {redirect,permanentRedirect} from 'next/navigation';
+import {resolveRedirect, recordServer404} from '@/server/site-diagnostics';
+import {notFound,redirect,permanentRedirect} from 'next/navigation';
 import OrganizationDetailRoute from '@/components/OrganizationDetailRoute';
-import {getPageJsonLd, plainText} from '@/lib/seo';
+import {plainText} from '@/lib/seo';
+import PublicSeoJsonLd from '@/components/PublicSeoJsonLd';
 
 export const dynamic='force-dynamic';
 export async function generateMetadata({params}){
@@ -12,27 +13,27 @@ export async function generateMetadata({params}){
 export default async function Page({params}){
   const {slug}=await params;
   const r=await resolveRedirect('/organization/'+slug);
-  if(r){if(r.status===308)permanentRedirect(r.target);redirect(r.target);}
+  if(r){if(r.status===308||r.status===301)permanentRedirect(r.target);redirect(r.target);}
   
   const org = await getPublicOrganizationBySlug(slug);
-  const jsonLd = org ? getPageJsonLd(`/organization/${slug}`, {
-    type: 'Organization',
-    name: org.name,
-    description: org.description,
-    image: org.partner_image || org.introductory_image_path,
-    address: org.address,
-    city: org.city,
-    phone: org.phone,
-    email: org.email,
-    website: org.website
-  }) : null;
+  if(!org){await recordServer404('/organization/'+slug);notFound();}
 
   return (
     <>
-      {jsonLd && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      {org && (
+        <PublicSeoJsonLd
+          path={`/organization/${slug}`}
+          entity={{
+            type: 'Organization',
+            name: org.name,
+            description: org.description,
+            image: org.partner_image || org.introductory_image_path,
+            address: org.address,
+            city: org.city,
+            phone: org.phone,
+            email: org.email,
+            website: org.website,
+          }}
         />
       )}
       {org && (

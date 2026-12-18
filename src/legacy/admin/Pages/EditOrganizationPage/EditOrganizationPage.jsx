@@ -999,15 +999,8 @@
 
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import { Trash2 } from "lucide-react";
 import { useParams, useNavigate } from '@/lib/router-compat';
 import RichTextEditor from "../../components/editor/TextEditor";
-import LucideIconPicker from "@/components/admin/LucideIconPicker";
-import OrganizationSocialFields from "@/components/admin/OrganizationSocialFields";
-import OrganizationSearchTagsInput from "@/components/admin/OrganizationSearchTagsInput";
-import OrganizationCategoryToggles from "@/components/admin/OrganizationCategoryToggles";
-import YouTubeThumbnailPreview from "@/components/admin/YouTubeThumbnailPreview";
-import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from "@/lib/image-optimization";
 const APIPath = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 import { showError, showSuccessAlert, showWarning, confirmAction } from "../../SwalPopupAlert/SwalPopupAlert";
 export default function EditOrganizationPage() {
@@ -1020,15 +1013,12 @@ export default function EditOrganizationPage() {
     search_tags: "",
     youtube_video_url: "",
     introductory_image_base64: "",
-    introductory_image_file_name: "",
     partner_image: "",
-    partner_image_file_name: "",
     slug: "",
     meta_title: "",
     meta_description: "",
     meta_keywords: "",
     images_base64: [],
-    images_file_names: [],
     urls: [""],
     socials: {
       phone: "",
@@ -1053,7 +1043,6 @@ export default function EditOrganizationPage() {
   const [availableCategories, setcat] = useState([]);
   const [existingIntroImage, setExistingIntroImage] = useState("");
   const [existingPartnerImage, setExistingPartnerImage] = useState("");
-  const [imageOptimizationProgress, setImageOptimizationProgress] = useState(null);
 
   useEffect(() => {
     const func = async () => {
@@ -1194,15 +1183,12 @@ export default function EditOrganizationPage() {
           search_tags: org.search_tags || "",
           youtube_video_url: org.youtube_video_url || "",
           introductory_image_base64: introImageBase64, // Use the existing image
-          introductory_image_file_name: "",
           partner_image: partnerImageBase64, // Use the existing partner image
-          partner_image_file_name: "",
           slug: org.slug || "",
           meta_title: org.meta_title || "",
           meta_description: org.meta_description || "",
           meta_keywords: org.meta_keywords || "",
           images_base64: [],
-          images_file_names: [],
           urls: org.urls && org.urls.length > 0
             ? org.urls.map((url) => url ?? "")
             : [""],
@@ -1267,29 +1253,46 @@ export default function EditOrganizationPage() {
 
 
   // Convert file to Base64 (regular function without dimension check)
-  const handleFileToBase64 = async (file, callback) => {
-    try {
-      callback(await imageFileToDataUrl(file));
-    } catch (error) {
-      showError(error.message);
-    }
+  const handleFileToBase64 = (file, callback) => {
+    const reader = new FileReader();
+    reader.onloadend = () => callback(reader.result);
+    reader.readAsDataURL(file);
   };
 
   // Convert file to Base64 with dimension validation (only for partner_image)
-  const handleFileToBase64WithDimensions = async (file, callback, fieldName) => {
-    try {
-      const base64Result = await imageFileToDataUrl(file, { preserveDimensions: fieldName === 'partner_image' });
+  const handleFileToBase64WithDimensions = (file, callback, fieldName) => {
+    const reader = new FileReader();
+    reader.onloadend = async () => {
+      const base64Result = reader.result;
+      
+      // Only check dimensions for partner_image
       if (fieldName === 'partner_image') {
-        const dimensions = await checkImageDimensions(base64Result);
-        if (dimensions.width !== 300 || dimensions.height !== 300) {
-          throw new Error(`Partner image must be exactly 300x300 pixels. Current dimensions: ${dimensions.width}x${dimensions.height}px`);
+        try {
+          // Check image dimensions
+          const dimensions = await checkImageDimensions(base64Result);
+          
+          if (dimensions.width !== 300 || dimensions.height !== 300) {
+            throw new Error(`Partner image must be exactly 300x300 pixels. Current dimensions: ${dimensions.width}x${dimensions.height}px`);
+          }
+          
+          // If dimensions are correct, call the callback
+          callback(base64Result);
+        } catch (error) {
+          // Set error state
+          setErrors(prev => ({
+            ...prev,
+            [fieldName]: [error.message]
+          }));
+          // Clear the image from form
+          setForm(prev => ({ ...prev, [fieldName]: "" }));
+          return;
         }
+      } else {
+        // For other images, just call the callback
+        callback(base64Result);
       }
-      callback(base64Result);
-    } catch (error) {
-      setErrors(prev => ({ ...prev, [fieldName]: [error.message] }));
-      setForm(prev => ({ ...prev, [fieldName]: "" }));
-    }
+    };
+    reader.readAsDataURL(file);
   };
 
   // Validate individual field
@@ -1404,10 +1407,11 @@ export default function EditOrganizationPage() {
   const handleIntroImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (!isSupportedImageFile(file)) {
+      // Validate file type (only WebP)
+      if (!file.type.startsWith('image/') || file.type !== 'image/webp') {
         setErrors(prev => ({
           ...prev,
-          introductory_image_base64: ["Use a PNG, JPG, JPEG, or WebP image"]
+          introductory_image_base64: ["Please select a valid WebP image file (.webp)"]
         }));
         return;
       }
@@ -1422,11 +1426,7 @@ export default function EditOrganizationPage() {
       }
 
       handleFileToBase64(file, (base64) => {
-        setForm(prev => ({
-          ...prev,
-          introductory_image_base64: base64,
-          introductory_image_file_name: file.name,
-        }));
+        setForm({ ...form, introductory_image_base64: base64 });
         setErrors(prev => ({ ...prev, introductory_image_base64: [] }));
       });
     }
@@ -1436,10 +1436,11 @@ export default function EditOrganizationPage() {
   const handlePartnerImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (!isSupportedImageFile(file)) {
+      // Validate file type (only WebP)
+      if (!file.type.startsWith('image/') || file.type !== 'image/webp') {
         setErrors(prev => ({
           ...prev,
-          partner_image: ["Use a PNG, JPG, JPEG, or WebP image"]
+          partner_image: ["Please select a valid WebP image file (.webp)"]
         }));
         return;
       }
@@ -1455,11 +1456,7 @@ export default function EditOrganizationPage() {
 
       // Use the dimension-checking function for partner_image
       handleFileToBase64WithDimensions(file, (base64) => {
-        setForm(prev => ({
-          ...prev,
-          partner_image: base64,
-          partner_image_file_name: file.name,
-        }));
+        setForm({ ...form, partner_image: base64 });
         setErrors(prev => ({ ...prev, partner_image: [] }));
       }, 'partner_image');
     }
@@ -1474,11 +1471,7 @@ export default function EditOrganizationPage() {
     });
 
     if (confirmed) {
-      setForm(prev => ({
-        ...prev,
-        introductory_image_base64: "",
-        introductory_image_file_name: "",
-      }));
+      setForm(prev => ({ ...prev, introductory_image_base64: "" }));
       setExistingIntroImage("");
       showSuccessAlert("Introductory image removed.");
     }
@@ -1493,98 +1486,69 @@ export default function EditOrganizationPage() {
     });
 
     if (confirmed) {
-      setForm(prev => ({
-        ...prev,
-        partner_image: "",
-        partner_image_file_name: "",
-      }));
+      setForm(prev => ({ ...prev, partner_image: "" }));
       setExistingPartnerImage("");
       showSuccessAlert("Partner image removed.");
     }
   };
 
   // Multiple images upload
-  const handleImagesChange = async (e) => {
-    const input = e.target;
-    const files = Array.from(input.files || []);
-    input.value = "";
-
-    if (files.length === 0) return;
-
-    const validFiles = [];
-    files.forEach((file) => {
-      if (!isSupportedImageFile(file)) {
-        showError("Use PNG, JPG, JPEG, or WebP images only");
-      } else if (file.size > 5 * 1024 * 1024) {
-        showError("Each image must be less than 5MB");
-      } else {
-        validFiles.push(file);
-      }
-    });
-
-    if (validFiles.length === 0) return;
-    if (form.images_base64.length + validFiles.length > 10) {
+  const handleImagesChange = (e) => {
+    const files = Array.from(e.target.files);
+    
+    if (form.images_base64.length + files.length > 10) {
       showWarning("Maximum 10 images allowed");
       return;
     }
 
-    setImageOptimizationProgress({ completed: 0, total: validFiles.length });
-    const optimizedImages = [];
-    const optimizedFileNames = [];
-    const failures = [];
-
-    try {
-      for (const file of validFiles) {
-        try {
-          optimizedImages.push(await imageFileToDataUrl(file));
-          optimizedFileNames.push(file.name);
-        } catch (error) {
-          failures.push(`${file.name}: ${error.message}`);
-        } finally {
-          setImageOptimizationProgress((progress) => progress
-            ? { ...progress, completed: progress.completed + 1 }
-            : progress);
-        }
+    files.forEach((file) => {
+      if (!file.type.startsWith('image/') || file.type !== 'image/webp') {
+        showError("Please select valid WebP files only (.webp)");
+        return;
       }
 
-      if (optimizedImages.length > 0) {
+      if (file.size > 5 * 1024 * 1024) {
+        showError("Each image must be less than 5MB");
+        return;
+      }
+
+      handleFileToBase64(file, (base64) => {
         setForm((prev) => ({
           ...prev,
-          images_base64: [...prev.images_base64, ...optimizedImages],
-          images_file_names: [...prev.images_file_names, ...optimizedFileNames],
+          images_base64: [...prev.images_base64, base64],
         }));
-      }
-      if (failures.length > 0) {
-        showError(failures.length === 1
-          ? failures[0]
-          : `${failures[0]} (and ${failures.length - 1} more image(s) failed to optimize)`);
-      }
-    } finally {
-      setImageOptimizationProgress(null);
-    }
+      });
+    });
   };
 
   // Remove existing image
   const removeExistingImage = async (imagePath) => {
-    try {
-      await axios.delete(`${APIPath}/api/organizations/${id}/images`, {
-        data: { imagePath },
-        withCredentials: true,
-      });
-      setExistingImages(prev => prev.filter(img => img !== imagePath));
-    } catch (err) {
-      console.error("Error removing image:", err);
-      showError("Failed to remove image from server");
+    const confirmed = await confirmAction({
+      title: "Delete Image?",
+      text: "Are you sure you want to remove this image? This action will delete it from server storage.",
+      confirmButtonText: "Yes, Delete",
+    });
+
+    if (confirmed) {
+      try {
+        await axios.delete(`${APIPath}/api/organizations/${id}/images`, {
+          data: { imagePath },
+          withCredentials: true,
+        });
+        setExistingImages(prev => prev.filter(img => img !== imagePath));
+        showSuccessAlert("Image removed successfully");
+      } catch (err) {
+        console.error("Error removing image:", err);
+        showError("Failed to remove image from server");
+      }
     }
   };
 
   // Remove new image
   const removeNewImage = (index) => {
     const updated = [...form.images_base64];
-    const updatedFileNames = [...form.images_file_names];
     updated.splice(index, 1);
-    updatedFileNames.splice(index, 1);
-    setForm({ ...form, images_base64: updated, images_file_names: updatedFileNames });
+    setForm({ ...form, images_base64: updated });
   };
 
   // Handle socials
@@ -1664,7 +1628,6 @@ export default function EditOrganizationPage() {
   // Submit
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (imageOptimizationProgress !== null) return;
     
     if (!validateForm()) {
       showWarning("Please Fix The Validation Errors Before Submitting.");
@@ -1740,37 +1703,8 @@ export default function EditOrganizationPage() {
               ← Back
             </button>
           </div>
-
-          <div className="pt-5 flex justify-end gap-4 bg-white p-4 rounded-lg shadow-md mb-6">
-              <button
-                type="button"
-                onClick={() => navigate("/admin-app/dashboard/OrganizationPage")}
-                className="cursor-pointer px-8 py-3 rounded-lg font-semibold bg-[#e7001e] hover:bg-red-700 text-white transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                form="organization-edit-form"
-                disabled={isSubmitting || imageOptimizationProgress !== null}
-                className={`cursor-pointer px-8 py-3 rounded-lg font-semibold text-white transition-colors ${
-                  isSubmitting || imageOptimizationProgress !== null
-                    ? 'bg-gray-400 cursor-not-allowed' 
-                    : 'bg-[#02236E]'
-                }`}
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    Updating...
-                  </span>
-                ) : (
-                  'Update Organization'
-                )}
-              </button>
-            </div>
           
-          <form id="organization-edit-form" onSubmit={handleSubmit} className="kh-video-editor-form kh-video-editor-org">
+          <form onSubmit={handleSubmit} className="kh-video-editor-form kh-video-editor-org">
             {/* Basic Fields */}
             <input type="hidden" onChange={(e) => { setcap(e.target.value) }} />
             <div className="space-y-4">
@@ -1826,11 +1760,21 @@ export default function EditOrganizationPage() {
               </div>
 
               <div>
-                <OrganizationSearchTagsInput
-                  value={form.search_tags}
-                  onChange={(search_tags) => setForm((prev) => ({ ...prev, search_tags }))}
-                  error={Boolean(errors.search_tags?.length)}
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Search Tags
+                </label>
+                <input
+                  type="text"
+                  placeholder="Enter search tags separated by commas (e.g., charity, donation, help)"
+                  value={(form.search_tags) ?? ''}
+                  onChange={(e) => setForm({ ...form, search_tags: e.target.value })}
+                  className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                    errors.search_tags?.length ? 'border-red-500' : 'border-gray-300'
+                  }`}
                 />
+                <p className="text-xs text-gray-500 mt-1">
+                  Add relevant keywords to help users find this organization. Separate with commas.
+                </p>
                 {renderErrors(errors.search_tags)}
               </div>
 
@@ -1840,42 +1784,62 @@ export default function EditOrganizationPage() {
                 </label>
                 <input
                   type="text"
-                  placeholder="Paste a YouTube URL or embed code"
+                  placeholder="Enter organization Video content (<iframe>...</iframe>)"
                   value={(form.youtube_video_url) ?? ''}
-                  onChange={(e) => setForm((prev) => ({ ...prev, youtube_video_url: e.target.value }))}
+                  onChange={(e) => setForm({ ...form, youtube_video_url: e.target.value })}
                   className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
                     errors.youtube_video_url?.length ? 'border-red-500' : 'border-gray-300'
                   }`}
                   required
                 />
                 {renderErrors(errors.youtube_video_url)}
-                <YouTubeThumbnailPreview value={form.youtube_video_url} />
               </div>
 
+              {/* Categories with checkboxes */}
               <div>
-                <OrganizationCategoryToggles
-                  categories={availableCategories}
-                  selected={form.category}
-                  onToggle={handleCategoryChange}
-                  error={Boolean(errors.category?.length)}
-                />
-                {form.category.length > 0 && (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {form.category.map((cat) => (
-                      <span key={cat} className="inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800">
-                        {cat}
-                        <button
-                          type="button"
-                          onClick={() => handleCategoryChange(cat)}
-                          aria-label={`Remove ${cat} category`}
-                          className="ml-2 text-blue-600 hover:text-blue-800 focus:outline-none"
-                        >
-                          ×
-                        </button>
-                      </span>
+                <label className="block text-sm font-medium text-gray-700 mb-3">
+                  Categories * (Select one or more)
+                </label>
+                <div className={`p-4 border rounded-lg ${
+                  errors.category?.length ? 'border-red-500 bg-red-50' : 'border-gray-300 bg-gray-50'
+                }`}>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {availableCategories.map((cat) => (
+                      <label key={cat.name} className="flex items-center space-x-3 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={form.category.includes(cat.name)}
+                          onChange={() => handleCategoryChange(cat.name)}
+                          className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        />
+                        <span className="text-sm text-gray-700">{cat.name}</span>
+                      </label>
                     ))}
                   </div>
-                )}
+                  
+                  {form.category.length > 0 && (
+                    <div className="mt-4 pt-3 border-t border-gray-200">
+                      <p className="text-sm font-medium text-gray-700 mb-2">Selected categories:</p>
+                      <div className="flex flex-wrap gap-2">
+                        {form.category.map((cat) => (
+                          <span 
+                            key={cat} 
+                            className="cursor-pointer inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800"
+                          >
+                            {cat}
+                            <button
+                              type="button"
+                              onClick={() => handleCategoryChange(cat)}
+                              className="cursor-pointer ml-2 text-blue-600 hover:text-blue-800 focus:outline-none"
+                            >
+                              ×
+                            </button>
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
                 {renderErrors(errors.category)}
                 <p className="text-xs text-gray-500 mt-1">
                   You can select multiple categories for this organization
@@ -1884,7 +1848,7 @@ export default function EditOrganizationPage() {
             </div>
 
             {/* SEO Fields */}
-            {/* <div className="space-y-4">
+            <div className="space-y-4">
               <h2 className="text-xl font-semibold text-gray-800 border-b pb-2">SEO Information</h2>
               
               <div>
@@ -1934,175 +1898,194 @@ export default function EditOrganizationPage() {
                 />
                 {renderErrors(errors.meta_keywords)}
               </div>
-            </div> */}
+            </div>
 
             {/* Images Section */}
             <div className="space-y-4">
               <h2 className="text-xl font-semibold text-gray-800 border-b pb-2">Images</h2>
-              <p className="-mt-2 text-xs text-gray-500">PNG, JPG, JPEG, or WebP · Images over 100 KB are optimized to WebP · Maximum 5 MB</p>
-
-              <div className="space-y-3">
-                {/* Grid Image */}
-                <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                  <h3 className="mb-2 text-sm font-semibold text-slate-800">Grid Image <span className="text-red-500">*</span></h3>
-                  <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2">
-                    {form.introductory_image_base64?.startsWith('data:image') ? (
-                      <>
-                        <img src={form.introductory_image_base64} alt="Grid image preview" className="h-full w-full rounded-md object-contain" />
-                        <button
-                          type="button"
-                          onClick={() => setForm(prev => ({
-                            ...prev,
-                            introductory_image_base64: "",
-                            introductory_image_file_name: "",
-                          }))}
-                          title="Remove selected image"
-                          aria-label="Remove selected grid image"
-                          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
-                        >✕</button>
-                      </>
-                    ) : existingIntroImage ? (
-                      <>
-                        <img src={existingIntroImage} alt="Current grid image" className="h-full w-full rounded-md object-contain" />
-                        <button
-                          type="button"
-                          onClick={removeIntroImage}
-                          title="Remove introductory image"
-                          aria-label="Remove current grid image"
-                          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
-                        >✕</button>
-                      </>
-                    ) : (
-                      <span className="text-xs text-slate-500">Choose a WebP image</span>
-                    )}
-                  </div>
-                  <input
-                    type="file"
-                    onChange={handleIntroImageChange}
-                    accept={SUPPORTED_IMAGE_ACCEPT}
-                    aria-label="Choose grid image"
-                    className="mt-2 block w-full cursor-pointer text-xs text-slate-600"
-                  />
-                  {renderErrors(errors.introductory_image_base64)}
-                </div>
-
-                {/* Partner Image */}
-                <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                  <h3 className="mb-2 text-sm font-semibold text-slate-800">Partner Image</h3>
-                  <div className="relative flex h-28 items-center justify-center overflow-hidden rounded-lg border border-dashed border-slate-300 bg-slate-50 p-2">
-                    {form.partner_image?.startsWith('data:image') ? (
-                      <>
-                        <img src={form.partner_image} alt="Partner image preview" className="h-full w-full rounded-md object-contain" />
-                        <button
-                          type="button"
-                          onClick={() => setForm(prev => ({
-                            ...prev,
-                            partner_image: "",
-                            partner_image_file_name: "",
-                          }))}
-                          title="Remove selected partner image"
-                          aria-label="Remove selected partner image"
-                          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
-                        >✕</button>
-                      </>
-                    ) : existingPartnerImage ? (
-                      <>
-                        <img src={existingPartnerImage} alt="Current partner image" className="h-full w-full rounded-md object-contain" />
-                        <button
-                          type="button"
-                          onClick={removePartnerImage}
-                          title="Remove partner image"
-                          aria-label="Remove current partner image"
-                          className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
-                        >✕</button>
-                      </>
-                    ) : (
-                      <span className="text-xs text-slate-500">Choose a WebP image</span>
-                    )}
-                  </div>
-                  <input
-                    type="file"
-                    onChange={handlePartnerImageChange}
-                    accept={SUPPORTED_IMAGE_ACCEPT}
-                    aria-label="Choose partner image"
-                    className="mt-2 block w-full cursor-pointer text-xs text-slate-600"
-                  />
-                  <p className="mt-1 text-xs text-slate-500">Exactly 300 × 300 pixels</p>
-                  {renderErrors(errors.partner_image)}
-                </div>
-              </div>
-
-              {/* Additional Images */}
-              <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm">
-                <div className="mb-2 flex items-center justify-between gap-2">
-                  <h3 className="text-sm font-semibold text-slate-800">Org. Slider Images</h3>
-                  <span className="rounded-full bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600">
-                    {form.images_base64.length}/10 new
-                  </span>
-                </div>
-                <input
-                  type="file"
-                  multiple
-                  onChange={handleImagesChange}
-                  accept={SUPPORTED_IMAGE_ACCEPT}
-                  aria-label="Org. Slider Images"
-                  disabled={imageOptimizationProgress !== null}
-                  className="block w-full cursor-pointer text-xs text-slate-600"
+              
+              {/* Introductory Image */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Introductory Image *
+                </label>
+                <input 
+                  type="file" 
+                  onChange={handleIntroImageChange}
+                  accept=".webp,image/webp"
+                  className="cursor-pointer block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                 />
-                <p className="mt-1 text-xs text-slate-500">Select up to 10 images. They are optimized first and uploaded together when you update the organization.</p>
-                {imageOptimizationProgress && (
-                  <div className="mt-3 rounded-lg bg-slate-50 p-3" role="status" aria-live="polite">
-                    <div className="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-slate-700">
-                      <span className="flex items-center gap-2">
-                        <span className="h-3 w-3 animate-spin rounded-full border-2 border-slate-300 border-t-blue-600" />
-                        Optimizing slider images
-                      </span>
-                      <span>{imageOptimizationProgress.completed}/{imageOptimizationProgress.total}</span>
-                    </div>
-                    <div
-                      className="h-2 overflow-hidden rounded-full bg-slate-200"
-                      role="progressbar"
-                      aria-label="Image optimization progress"
-                      aria-valuemin={0}
-                      aria-valuemax={imageOptimizationProgress.total}
-                      aria-valuenow={imageOptimizationProgress.completed}
-                    >
-                      <div
-                        className="h-full rounded-full bg-[#02236E] transition-all"
-                        style={{
-                          width: `${(imageOptimizationProgress.completed / imageOptimizationProgress.total) * 100}%`,
-                        }}
+                <p className="text-xs text-gray-500 mt-1">Supported format: WebP only. Max size: 5MB</p>
+                {renderErrors(errors.introductory_image_base64)}
+                
+                {/* Existing Intro Image */}
+                {existingIntroImage && !form.introductory_image_base64?.startsWith('data:image') && (
+                  <div className="mt-3">
+                    <p className="text-sm text-gray-600 mb-1">Current Introductory Image:</p>
+                    <div className="relative inline-block group">
+                      <img
+                        src={`${existingIntroImage}`}
+                        alt="Existing Intro"
+                        className="h-32 rounded-lg shadow-md border object-cover"
                       />
+                      <button
+                        type="button"
+                        onClick={removeIntroImage}
+                        title="Remove introductory image"
+                        className="cursor-pointer absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-7 h-7 flex items-center justify-center shadow-md transition-transform hover:scale-110"
+                      >
+                        ✕
+                      </button>
                     </div>
                   </div>
                 )}
+                
+                {/* New Intro Image Preview */}
+                {form.introductory_image_base64 && form.introductory_image_base64.startsWith('data:image') && (
+                  <div className="mt-3">
+                    <p className="text-sm text-[#1c5e20] mb-1">✓ New Image Selected</p>
+                    <div className="relative inline-block group">
+                      <img
+                        src={form.introductory_image_base64}
+                        alt="Intro Preview"
+                        className="h-32 rounded-lg shadow-md border object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm(prev => ({ ...prev, introductory_image_base64: "" }));
+                        }}
+                        title="Remove selected image"
+                        className="cursor-pointer absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-7 h-7 flex items-center justify-center shadow-md transition-transform hover:scale-110"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
 
-                {(existingImages.length > 0 || form.images_base64.length > 0) && (
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+              {/* Partner Image */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Partner Image (must be 300x300 pixels)
+                </label>
+                <input 
+                  type="file" 
+                  onChange={handlePartnerImageChange}
+                  accept=".webp,image/webp"
+                  className="cursor-pointer block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  Must be exactly 300x300 pixels. Supported format: WebP only. Max size: 5MB
+                </p>
+                {renderErrors(errors.partner_image)}
+                
+                {/* Existing Partner Image */}
+                {existingPartnerImage && !form.partner_image?.startsWith('data:image') && (
+                  <div className="mt-3">
+                    <p className="text-sm text-gray-600 mb-1">Current Partner Image:</p>
+                    <div className="relative inline-block group">
+                      <img
+                        src={`${existingPartnerImage}`}
+                        alt="Existing Partner"
+                        className="h-32 rounded-lg shadow-md border object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={removePartnerImage}
+                        title="Remove partner image"
+                        className="cursor-pointer absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-7 h-7 flex items-center justify-center shadow-md transition-transform hover:scale-110"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                )}
+                
+                {/* New Partner Image Preview */}
+                {form.partner_image && form.partner_image.startsWith('data:image') && (
+                  <div className="mt-3">
+                    <p className="text-sm text-[#1c5e20] mb-1">✓ New Partner Image Selected</p>
+                    <div className="relative inline-block group">
+                      <img
+                        src={form.partner_image}
+                        alt="Partner Preview"
+                        className="h-32 rounded-lg shadow-md border object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setForm(prev => ({ ...prev, partner_image: "" }));
+                        }}
+                        title="Remove selected partner image"
+                        className="cursor-pointer absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-7 h-7 flex items-center justify-center shadow-md transition-transform hover:scale-110"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Existing Images */}
+              {existingImages.length > 0 && (
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Existing Images ({existingImages.length})
+                  </label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                     {existingImages.map((img, i) => (
-                      <div key={`existing-${i}`} className="relative rounded-lg border border-slate-200 bg-slate-50 p-1.5 shadow-sm">
-                        <span className="mb-1 block truncate text-[10px] font-semibold text-slate-500">Existing #{i + 1}</span>
-                        <img src={img} alt={`Existing organization image ${i + 1}`} className="h-20 w-full rounded-md object-cover" />
+                      <div key={i} className="relative group border rounded-lg p-1 bg-white shadow-sm hover:shadow-md transition-all">
+                        <img
+                          src={img}
+                          alt={`existing-${i}`}
+                          className="h-28 w-full object-cover rounded-lg"
+                        />
                         <button
                           type="button"
                           onClick={() => removeExistingImage(img)}
                           title="Delete this image"
-                          aria-label={`Delete existing image ${i + 1}`}
-                          className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
-                        >✕</button>
+                          className="cursor-pointer absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-7 h-7 flex items-center justify-center shadow-lg transition-transform hover:scale-110 z-10"
+                        >
+                          ✕
+                        </button>
                       </div>
                     ))}
+                  </div>
+                </div>
+              )}
+
+              {/* New Images */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Additional Images ({form.images_base64.length}/10)
+                </label>
+                <input 
+                  type="file" 
+                  multiple 
+                  onChange={handleImagesChange}
+                  accept=".webp,image/webp"
+                  className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                />
+                <p className="text-xs text-gray-500 mt-1">You can upload up to 10 additional WebP images</p>
+                {form.images_base64.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-3">
                     {form.images_base64.map((img, i) => (
-                      <div key={`new-${i}`} className="relative rounded-lg border border-slate-200 bg-slate-50 p-1.5 shadow-sm">
-                        <span className="mb-1 block truncate text-[10px] font-semibold text-slate-500">New #{i + 1}</span>
-                        <img src={img} alt={`New organization image ${i + 1}`} className="h-20 w-full rounded-md object-cover" />
+                      <div key={i} className="relative group border rounded-lg p-1 bg-white shadow-sm hover:shadow-md transition-all">
+                        <img
+                          src={img}
+                          alt={`new-preview-${i}`}
+                          className="h-28 w-full object-cover rounded-lg"
+                        />
                         <button
                           type="button"
                           onClick={() => removeNewImage(i)}
                           title="Remove this image"
-                          aria-label={`Remove new image ${i + 1}`}
-                          className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-600 text-white shadow hover:bg-red-700"
-                        >✕</button>
+                          className="cursor-pointer absolute -top-2 -right-2 bg-red-600 hover:bg-red-700 text-white rounded-full w-7 h-7 flex items-center justify-center shadow-lg transition-transform hover:scale-110 z-10"
+                        >
+                          ✕
+                        </button>
                       </div>
                     ))}
                   </div>
@@ -2110,12 +2093,30 @@ export default function EditOrganizationPage() {
               </div>
             </div>
 
-            <OrganizationSocialFields
-              socials={form.socials}
-              errors={errors.socials}
-              onChange={handleSocialChange}
-              renderErrors={renderErrors}
-            />
+            {/* Socials */}
+            <div className="space-y-4">
+              <h2 className="text-xl font-semibold text-gray-800 border-b pb-2">Social Media & Contact</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {Object.keys(form.socials).map((key) => (
+                  <div key={key}>
+                    <label className="block text-sm font-medium text-gray-700 mb-1 capitalize">
+                      {key}
+                    </label>
+                    <input
+                      type="text"
+                      name={key}
+                      value={(form.socials[key]) ?? ''}
+                      onChange={handleSocialChange}
+                      placeholder={`Enter ${key}  ${key==='googlemap'? "(<iframe>...</iframe>)":''}`}
+                      className={`w-full p-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                        errors.socials?.[key]?.length ? 'border-red-500' : 'border-gray-300'
+                      }`}
+                    />
+                    {renderErrors(errors.socials?.[key])}
+                  </div>
+                ))}
+              </div>
+            </div>
 
             {/* Icons */}
             <div className="space-y-4">
@@ -2126,11 +2127,28 @@ export default function EditOrganizationPage() {
                 <div key={i} className="bg-gray-50 p-4 rounded-lg space-y-3">
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                     <div>
-                      <label className="mb-1 block text-sm font-medium text-gray-700">Lucide Icon *</label>
-                      <LucideIconPicker
-                        value={icon.svg}
-                        onChange={(svg) => handleIconChange(i, "svg", svg)}
-                        error={Boolean(errors.icons?.[i]?.svg?.length)}
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
+                      <input
+                        type="text"
+                        value={(icon.name) ?? ''}
+                        onChange={(e) => handleIconChange(i, "name", e.target.value)}
+                        placeholder="Icon name"
+                        className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                          errors.icons?.[i]?.name?.length ? 'border-red-500' : 'border-gray-300'
+                        }`}
+                      />
+                      {renderErrors(errors.icons?.[i]?.name)}
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">ICON Code *</label>
+                      <input
+                        type="text"
+                        value={(icon.svg) ?? ''}
+                        onChange={(e) => handleIconChange(i, "svg", e.target.value)}
+                        placeholder="&lt;i&gt;...&lt;/i&gt;"
+                        className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
+                          errors.icons?.[i]?.svg?.length ? 'border-red-500' : 'border-gray-300'
+                        }`}
                       />
                       {renderErrors(errors.icons?.[i]?.svg)}
                     </div>
@@ -2148,30 +2166,13 @@ export default function EditOrganizationPage() {
                         />
                         {renderErrors(errors.icons?.[i]?.qty)}
                       </div>
-                    </div>
-                    <div className="flex items-end gap-2">
-                      <div className="min-w-0 flex-1">
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Name *</label>
-                        <input
-                          type="text"
-                          value={(icon.name) ?? ''}
-                          onChange={(e) => handleIconChange(i, "name", e.target.value)}
-                          placeholder="Icon name"
-                          className={`w-full p-2 border rounded focus:ring-2 focus:ring-blue-500 focus:border-blue-500 ${
-                            errors.icons?.[i]?.name?.length ? 'border-red-500' : 'border-gray-300'
-                          }`}
-                        />
-                        {renderErrors(errors.icons?.[i]?.name)}
-                      </div>
                       {form.icons.length > 1 && (
                         <button
                           type="button"
                           onClick={() => removeIconField(i)}
-                          aria-label="Remove icon"
-                          title="Remove icon"
-                          className="mb-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-red-600 transition-colors hover:bg-red-50 hover:text-red-800 focus:outline-none focus:ring-2 focus:ring-red-300"
+                          className="cursor-pointer text-red-600 hover:text-red-800 font-bold p-2 rounded hover:bg-red-50 transition-colors self-end mb-1"
                         >
-                          <Trash2 className="h-5 w-5" />
+                          ✖
                         </button>
                       )}
                     </div>
@@ -2187,6 +2188,34 @@ export default function EditOrganizationPage() {
                   <span className="text-lg text-[#009dc8]">+</span> Add Icon
                 </button>
               )}
+            </div>
+
+            <div className="pt-6 border-t flex gap-4">
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className={`cursor-pointer px-8 py-3 rounded-lg font-semibold text-white transition-colors ${
+                  isSubmitting 
+                    ? 'bg-gray-400 cursor-not-allowed' 
+                    : 'bg-[#1c5e20] hover:bg-[#247b2a] focus:ring-2 focus:ring-[#247b2a] focus:ring-offset-2'
+                }`}
+              >
+                {isSubmitting ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                    Updating...
+                  </span>
+                ) : (
+                  'Update Organization'
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/admin-app/dashboard/OrganizationPage")}
+                className="cursor-pointer px-8 py-3 rounded-lg font-semibold bg-[#e7001e] hover:bg-red-700 text-white transition-colors"
+              >
+                Cancel
+              </button>
             </div>
           </form>
         </div>

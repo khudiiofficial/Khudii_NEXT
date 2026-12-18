@@ -1,8 +1,8 @@
 import CategoryDetailRoute from '@/components/CategoryDetailRoute';
 import {generateKhudiiContentMetadata, getPublicCategoryBySlug} from '@/server/seo-intelligence';
-import {resolveRedirect} from '@/server/site-diagnostics';
-import {redirect,permanentRedirect} from 'next/navigation';
-import {getPageJsonLd, plainText} from '@/lib/seo';
+import {resolveRedirect, recordServer404} from '@/server/site-diagnostics';
+import {notFound,redirect,permanentRedirect} from 'next/navigation';
+import PublicSeoJsonLd from '@/components/PublicSeoJsonLd';
 
 export const dynamic='force-dynamic';
 export async function generateMetadata({params}){
@@ -11,22 +11,22 @@ export async function generateMetadata({params}){
 }
 export default async function Page({params}){
   const {slug}=await params;
-  const found=await resolveRedirect('/Categories/'+slug);
-  if(found){if(found.status===308)permanentRedirect(found.target);redirect(found.target);}
+  const found=await resolveRedirect('/categories/'+slug) || await resolveRedirect('/Categories/'+slug);
+  if(found){if(found.status===308||found.status===301)permanentRedirect(found.target);redirect(found.target);}
   
   const category = await getPublicCategoryBySlug(slug);
+  if(!category){await recordServer404('/categories/'+slug);notFound();}
   const name = category?.name || slug.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-  const jsonLd = getPageJsonLd(`/categories/${slug}`, {
-    type: 'WebPage',
-    title: `${name} Welfare Organizations in Pakistan | Khudii`,
-    description: `Discover verified ${name} charities, non-profits, and welfare initiatives across Pakistan on Khudii.`
-  });
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+      <PublicSeoJsonLd
+        path={`/categories/${slug}`}
+        entity={{
+          type: 'WebPage',
+          title: `${name} Welfare Organizations in Pakistan | Khudii`,
+          description: `Discover verified ${name} charities, non-profits, and welfare initiatives across Pakistan on Khudii.`,
+        }}
       />
       <section className="sr-only" aria-label="Category Overview">
         <h1>{name} Welfare Organizations in Pakistan</h1>

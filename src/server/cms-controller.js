@@ -1,11 +1,10 @@
 import db from './admin-backend/Database/oldDB.js';
 import { validateFormSettings } from './form-settings-validation.js';
 import { CMS_PAGES, defaultSections, allowedPage, CMS_SECTION_TYPES } from '@/lib/cms-registry';
-import { SOUL_AT_PEACE_KIND, cleanSoulAtPeaceData, soulAtPeaceErrors, withSoulAtPeaceSection } from '@/lib/soul-at-peace';
 import { revalidatePath } from 'next/cache';
 import { adminRequestIp, recordAdminActivity } from './admin-observability.js';
 import { queryAskKhudii, buildDeepKnowledgePrompts, invalidateAskKhudiiCache } from './ask-khudii-engine.js';
-import ftp from 'basic-ftp';
+import { Client } from 'basic-ftp';
 import { Readable } from 'node:stream';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -29,8 +28,8 @@ export async function cmsGetPublicPage(req,res){
     if(!allowedPage(slug))return res.status(404).json({message:'Unknown public page'});
     await init();
     const [rows]=await sql.query('SELECT sections,revision FROM khudii_cms_pages WHERE slug=?',[slug]);
-    const sections=withSoulAtPeaceSection(slug,rows.length?parse(rows[0].sections,defaultSections(slug)):defaultSections(slug));
-    return res.json({slug,sections:Array.isArray(sections)?sections.filter(s=>s.visible!==false):[],revision:rows[0]?.revision||0});
+    const sections=rows.length?parse(rows[0].sections,defaultSections(slug)):defaultSections(slug);
+    return res.json({slug,sections:Array.isArray(sections)?sections.map(s=>s.visible===false?{id:s.id,source:s.source,kind:s.kind,title:s.title,visible:false,data:{}}:s):[],revision:rows[0]?.revision||0});
   }catch(e){return err(res,e);}
 }
 export async function cmsGetPage(req,res) {
@@ -39,16 +38,15 @@ export async function cmsGetPage(req,res) {
     if(!allowedPage(slug)) return res.status(404).json({message:'Unknown public page'});
     await init();
     const [rows] = await sql.query('SELECT sections,revision FROM khudii_cms_pages WHERE slug=?',[slug]);
-    return res.json({slug,sections:withSoulAtPeaceSection(slug,rows.length ? parse(rows[0].sections,defaultSections(slug)) : defaultSections(slug)),revision:rows[0]?.revision || 0});
+    return res.json({slug,sections:rows.length ? parse(rows[0].sections,defaultSections(slug)) : defaultSections(slug),revision:rows[0]?.revision || 0});
   } catch(e){return err(res,e);}
 }
 const cleanString = (s,n=10000) => String(s ?? '').slice(0,n);
 const cleanUrl = u => { const v=cleanString(u,2000).trim(); return !v || v.startsWith('/') && !v.startsWith('//') || /^https?:\/\//i.test(v) ? v : ''; };
 function validateSections(slug,sections){
   if(!Array.isArray(sections) || sections.length>150) throw new Error('Section list must contain no more than 150 items');
-  if(slug==='/' && sections.filter(s=>s?.kind===SOUL_AT_PEACE_KIND).length>1)throw new Error('The homepage can contain only one Soul at Peace section');
   const definitions = CMS_PAGES.find(p=>p.slug===slug)?.sections || [];
-  const types = new Set(CMS_SECTION_TYPES.map(s=>s.kind));
+  const types = new Set([...CMS_SECTION_TYPES.map(s=>s.kind),'article']);
   const ids = new Set();
   return sections.map((s,i)=>{
     if(!s || typeof s!=='object') throw new Error(`Invalid section at position ${i+1}`);
@@ -57,15 +55,11 @@ function validateSections(slug,sections){
     ids.add(id);
     const source=cleanString(s.source || '',100);
     const original = definitions.find(d=>d.key===source);
-    const kind=original ? original.kind : cleanString(s.kind,35);
+    const requestedKind=cleanString(s.kind,35);
+    const kind=original && !types.has(requestedKind) ? original.kind : requestedKind;
     if(!original && !types.has(kind)) throw new Error('Unknown section type');
     const d=s.data && typeof s.data==='object' && !Array.isArray(s.data) ? s.data : {};
-    if(kind===SOUL_AT_PEACE_KIND){
-      const errors=soulAtPeaceErrors(d);
-      if(Object.keys(errors).length) throw new Error(`${s.title || 'Soul at Peace'}: ${Object.values(errors)[0]}`);
-      return {id,source:'',kind,title:cleanString(s.title || kind,180),visible:s.visible!==false,data:cleanSoulAtPeaceData(d)};
-    }
-    return {id,source:original?source:'',kind,title:cleanString(s.title || original?.title || kind,180),visible:s.visible!==false,data:{heading:cleanString(d.heading,250),subheading:cleanString(d.subheading,500),body:cleanString(d.body,25000),image:cleanUrl(d.image),imageAlt:cleanString(d.imageAlt,250),buttonText:cleanString(d.buttonText,100),buttonUrl:cleanUrl(d.buttonUrl),items:Array.isArray(d.items)?d.items.slice(0,40).map(item=>({title:cleanString(item?.title,250),description:cleanString(item?.description,1500),url:cleanUrl(item?.url),image:cleanUrl(item?.image),imageAlt:cleanString(item?.imageAlt,250)})):[]}};
+    return {id,source:original?source:'',kind,title:cleanString(s.title || original?.title || kind,180),visible:s.visible!==false,data:{showTitle:d.showTitle!==false,showButton:d.showButton!==false,limit:d.limit==='all'?'all':Math.max(1,Math.min(100,Number(d.limit)||10)),selectedIds:Array.isArray(d.selectedIds)?d.selectedIds.slice(0,500):[],source:cleanString(d.source,20),bannerIds:Array.isArray(d.bannerIds)?[...new Set(d.bannerIds.map(Number).filter(x=>Number.isSafeInteger(x)&&x>0))]:null,heading:cleanString(d.heading,250),subheading:cleanString(d.subheading,500),body:cleanString(d.body,25000),image:cleanUrl(d.image),imageAlt:cleanString(d.imageAlt,250),buttonText:cleanString(d.buttonText,100),buttonUrl:cleanUrl(d.buttonUrl),items:Array.isArray(d.items)?d.items.slice(0,40).map(item=>({title:cleanString(item?.title,250),description:cleanString(item?.description,1500),url:cleanUrl(item?.url),image:cleanUrl(item?.image),imageAlt:cleanString(item?.imageAlt,250)})):[]}};
   });
 }
 export async function cmsSavePage(req,res) {
@@ -88,7 +82,7 @@ export async function cmsSavePage(req,res) {
     return res.status(409).json({message:'This page was updated in another session. Reload before editing it again.'});
   }catch(e){return err(res,e);}
 }
-const SETTINGS = ['profile','smtp','appearance','seo','email_templates','forms','popup','css','header','login_auth','site_identity','share_tools','ai_chat'];
+const SETTINGS = ['profile','smtp','appearance','seo','email_templates','forms','popup','css','header','login_auth','site_identity','share_tools','ai_chat','cookies'];
 export async function cmsGetSettings(req,res){
   try{await init();const [rows]=await sql.query('SELECT bucket,content FROM khudii_admin_settings'); const data=Object.fromEntries(rows.map(r=>[r.bucket,parse(r.content,{})]));
     // Owner data is the actual source of SMTP and admin contact used by Khudii email service.
@@ -181,6 +175,7 @@ export async function cmsGetSettings(req,res){
       site_identity: siteIdentityData,
       share_tools: shareToolsData,
       ai_chat: aiChatData,
+      cookies: data.cookies ? { enabled: data.cookies.enabled !== false } : { enabled: true },
     });
   }catch(e){return err(res,e);}
 }
@@ -216,7 +211,7 @@ export async function cmsSaveHeaderSettings(req,res){
   }catch(e){return err(res,e);}
 }
 export async function cmsGetPublicSettings(req,res){
-  try {await init();const [rows]=await sql.query("SELECT bucket,content FROM khudii_admin_settings WHERE bucket IN ('appearance','profile','seo','forms','popup','css','header','site_identity','share_tools','ai_chat','maintenance','login_auth')");
+  try {await init();const [rows]=await sql.query("SELECT bucket,content FROM khudii_admin_settings WHERE bucket IN ('appearance','profile','seo','forms','popup','css','header','site_identity','share_tools','ai_chat','maintenance','login_auth','cookies')");
     const cfg=Object.fromEntries(rows.map(r=>[r.bucket,parse(r.content,{})]));
     const publicForms=Object.fromEntries(Object.entries(cfg.forms||{}).filter(([key])=>['contact','inquiry','donate','volunteer','jobs','story','organization'].includes(key)).map(([key,value])=>[key,{fields:value?.fields||{}}]));
     const socialPairs=[['facebook_url','facebook'],['instagram_url','instagram'],['youtube_url','youtube'],['twitter_url','twitter'],['linkedin_url','linkedin'],['tiktok_url','tiktok'],['whatsapp_url','whatsapp']];
@@ -262,7 +257,10 @@ export async function cmsGetPublicSettings(req,res){
       ga_id: cleanString(cfg.seo?.ga_id || '', 40),
       google_analytics_enabled: cfg.seo?.google_analytics_enabled !== false,
     };
-    return res.json({forms:publicForms,social:socials,navigation:Array.isArray(cfg.appearance?.navigation)?cfg.appearance.navigation:[],logo:logoUrl,favicon:faviconUrl,site_name:siteName,site_identity:cfg.site_identity||{},share_tools:cfg.share_tools||{},primaryColor:/^#[0-9a-f]{6}$/i.test(cfg.appearance?.primary_color)?cfg.appearance.primary_color:'#2563eb',popup:cfg.popup||{},css:cfg.css||{},header,ai_chat:aiChat,maintenance,login_auth:publicLoginAuth,seo:publicSeo});
+    const cookies = {
+      enabled: cfg.cookies?.enabled !== false,
+    };
+    return res.json({forms:publicForms,social:socials,navigation:Array.isArray(cfg.appearance?.navigation)?cfg.appearance.navigation:[],logo:logoUrl,favicon:faviconUrl,site_name:siteName,site_identity:cfg.site_identity||{},share_tools:cfg.share_tools||{},primaryColor:/^#[0-9a-f]{6}$/i.test(cfg.appearance?.primary_color)?cfg.appearance.primary_color:'#2563eb',popup:cfg.popup||{},css:cfg.css||{},header,ai_chat:aiChat,maintenance,login_auth:publicLoginAuth,seo:publicSeo,cookies});
   } catch(e){return err(res,e);}
 }
 export async function cmsSaveSettings(req,res){
@@ -302,7 +300,7 @@ export async function cmsSaveSettings(req,res){
         if(doc.ga_id && !/^G-[A-Z0-9]{5,20}$/.test(doc.ga_id))return res.status(422).json({message:'Invalid GA4 measurement ID'});
         if(doc.google_site_verification && !/^[a-zA-Z0-9_-]{6,150}$/.test(doc.google_site_verification))return res.status(422).json({message:'Use the Google verification token only'});
         if(doc.bing_site_verification && !/^[a-zA-Z0-9_-]{6,150}$/.test(doc.bing_site_verification))return res.status(422).json({message:'Use the Bing verification token only'});
-        for(const flag of ['ai_search_crawlers','ai_training_crawlers','cohere_crawler_access']) if(doc[flag]!==undefined && typeof doc[flag]!=='boolean')return res.status(422).json({message:`Invalid ${flag} crawler flag`});
+        for(const flag of ['ai_search_crawlers','ai_training_crawlers','cohere_crawler_access','google_analytics_enabled']) if(doc[flag]!==undefined && typeof doc[flag]!=='boolean')return res.status(422).json({message:`Invalid ${flag} flag`});
         if(doc.additional_disallow_paths!==undefined){
           if(!Array.isArray(doc.additional_disallow_paths)||doc.additional_disallow_paths.length>30||doc.additional_disallow_paths.some(p=>typeof p!=='string'||!/^\/(?!\/)[a-zA-Z0-9_./*~-]{1,150}$/.test(p)))return res.status(422).json({message:'Invalid robots.txt disallow path; use up to 30 internal paths'});
           doc.additional_disallow_paths=[...new Set(doc.additional_disallow_paths)];
@@ -314,6 +312,9 @@ export async function cmsSaveSettings(req,res){
         doc.message=cleanString(doc.message,5000);
         doc.button_text=cleanString(doc.button_text,80);
         doc.image=cleanUrl(doc.image||'');
+      }
+      if(bucket==='cookies'){
+        doc.enabled=doc.enabled!==false;
       }
       if(bucket==='css'){
         const stylesheet=String(doc.stylesheet||'');
@@ -455,20 +456,24 @@ export async function cmsSaveSettings(req,res){
 
 const EXTENSIONS=/\.(png|jpe?g|gif|webp|svg|avif|mp4|mov)$/i;
 const localPath=path.join(process.cwd(),'public');
-const mediaTitleFromStoredName = (name) => String(name).match(/^(.+)--[a-z0-9-]+\.[^.]+$/i)?.[1] || '';
 async function localMedia(){
   const found=[];
   async function scan(dir,prefix='',depth=0){if(depth>3)return;
     const files=await fs.readdir(dir,{withFileTypes:true});
     for(const f of files){if(f.isDirectory() && !f.name.startsWith('.'))await scan(path.join(dir,f.name),prefix+encodeURIComponent(f.name)+'/',depth+1);
-      else if(f.isFile()&&EXTENSIONS.test(f.name)){const stats=await fs.stat(path.join(dir,f.name));found.push({url:'/'+prefix+encodeURIComponent(f.name),name:f.name,source:'site',size:stats.size,modifiedAt:stats.mtime.toISOString()});}
+      else if(f.isFile()&&EXTENSIONS.test(f.name)){
+        let size=null;
+        try{const st=await fs.stat(path.join(dir,f.name));size=st.size;}catch{}
+        const isUpload=prefix==='uploads/'||prefix.startsWith('uploads/');
+        found.push({url:'/'+prefix+encodeURIComponent(f.name),name:f.name,source:isUpload?'uploads':'site',size});
+      }
     }
   }
   try{await scan(localPath);}catch(e){console.error('[media local]',e.message);}return found;
 }
 async function withFtp(callback){
   if(!process.env.FTP_HOST || !process.env.FTP_USER || !(process.env.FTP_PASS || process.env.FTP_PASSWORD))return [];
-  const c=new ftp.Client(Number(process.env.FTP_TIMEOUT_MS||20000));
+  const c=new Client(Number(process.env.FTP_TIMEOUT_MS||20000));
   try{await c.access({host:process.env.FTP_HOST,port:Number(process.env.FTP_PORT||21),user:process.env.FTP_USER,password:process.env.FTP_PASS||process.env.FTP_PASSWORD,secure:process.env.FTP_SECURE==='true'});
     await c.ensureDir(process.env.FTP_UPLOAD_DIR||'/media');return await callback(c);
   }finally{c.close();}
@@ -478,23 +483,86 @@ export async function cmsGetMedia(req,res){
     const meta=new Map(rows.map(r=>[r.url,r]));
     const existing=await localMedia();
     try{const remote=await withFtp(c=>c.list());const base=(process.env.FTP_BASE_URL||'https://media.khudii.com').replace(/\/$/,'');
-      for(const f of remote){if(EXTENSIONS.test(f.name)&&!f.isDirectory){const title=mediaTitleFromStoredName(f.name);existing.push({url:base+'/'+encodeURIComponent(f.name),name:f.name,source:'uploads',size:f.size,modifiedAt:f.modifiedAt instanceof Date&&!Number.isNaN(f.modifiedAt.getTime())?f.modifiedAt.toISOString():null,...(title?{title}:{})});}}
+      for(const f of remote){if(EXTENSIONS.test(f.name)&&!f.isDirectory) existing.push({url:base+'/'+encodeURIComponent(f.name),name:f.name,source:'uploads',size:f.size});}
     }catch(e){console.error('[media FTP listing]',e.message);}
-    const all=new Map();for(const m of existing)all.set(m.url,{...m,...meta.get(m.url)});
-    for(const m of rows){if(!all.has(m.url))all.set(m.url,{url:m.url,name:decodeURIComponent(m.url.split('/').pop()||''),source:'referenced',size:null,...m});}
+    const all=new Map();
+    for(const m of existing){
+      const md=meta.get(m.url)||{};
+      all.set(m.url,{...m,...md,size:m.size??md.byte_size??null});
+    }
+    for(const m of rows){if(!all.has(m.url))all.set(m.url,{url:m.url,name:decodeURIComponent(m.url.split('/').pop()||''),source:'referenced',size:m.byte_size??null,...m});}
     const search=String(req.query.search||'').trim().toLowerCase(),folder=String(req.query.folder||'main');
-    const assets=[...all.values()].filter(a=>Boolean(a.trashed)===(folder==='trash')&&(!search||`${a.name} ${a.title||''} ${a.alt_text||''} ${a.tags||''}`.toLowerCase().includes(search))).sort((a,b)=>a.name.localeCompare(b.name));
+    const assets=[...all.values()].filter(a=>Boolean(a.trashed)===(folder==='trash')&&(!search||`${a.name} ${a.title||''} ${a.alt_text||''} ${a.smart_description||''} ${a.tags||''}`.toLowerCase().includes(search))).sort((a,b)=>a.name.localeCompare(b.name));
     res.json({items:assets,total:assets.length});
   }catch(e){return err(res,e);}
 }
-function validMediaUrl(value){const s=String(value||'');if(s.length>768||!(s.startsWith('/')&&!s.startsWith('//')||s.startsWith((process.env.FTP_BASE_URL||'https://media.khudii.com').replace(/\/$/,'')+'/')))throw new Error('Invalid media URL');return s;}
+function validMediaUrl(value){const s=String(value||'');if(s.length>768||!(s.startsWith('/')&&!s.startsWith('//')||s.startsWith((process.env.FTP_BASE_URL||'https://media.khudii.com').replace(/\/$/,'')+'/')||/^https?:\/\//i.test(s)))throw new Error('Invalid media URL');return s;}
 export async function cmsUpdateMedia(req,res){
   try{
     await init();const url=validMediaUrl(req.body?.url);
-    const title=cleanString(req.body.title,255),alt=cleanString(req.body.alt_text,500),caption=cleanString(req.body.caption,2000),tags=cleanString(req.body.tags,500),trashed=req.body.trashed?1:0;
-    await sql.query('INSERT INTO khudii_media_metadata (url,title,alt_text,caption,tags,trashed) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE title=VALUES(title),alt_text=VALUES(alt_text),caption=VALUES(caption),tags=VALUES(tags),trashed=VALUES(trashed)',[url,title,alt,caption,tags,trashed]);
+    const title=cleanString(req.body.title,255),alt=cleanString(req.body.alt_text,500),caption=cleanString(req.body.caption,2000),smartDesc=cleanString(req.body.smart_description??req.body.caption,2000),tags=cleanString(req.body.tags,500),trashed=req.body.trashed?1:0;
+    const byteSize=Number.isFinite(Number(req.body.byte_size))&&Number(req.body.byte_size)>0?Number(req.body.byte_size):null;
+    const mimeType=req.body.mime_type?cleanString(req.body.mime_type,120):null;
+    try{
+      await sql.query('INSERT INTO khudii_media_metadata (url,title,alt_text,caption,smart_description,tags,byte_size,mime_type,trashed) VALUES (?,?,?,?,?,?,?,?,?) ON DUPLICATE KEY UPDATE title=VALUES(title),alt_text=VALUES(alt_text),caption=VALUES(caption),smart_description=VALUES(smart_description),tags=VALUES(tags),byte_size=COALESCE(VALUES(byte_size),byte_size),mime_type=COALESCE(VALUES(mime_type),mime_type),trashed=VALUES(trashed)',[url,title,alt,caption,smartDesc,tags,byteSize,mimeType,trashed]);
+    }catch(colErr){
+      if(colErr?.code==='ER_BAD_FIELD_ERROR'){
+        await sql.query('INSERT INTO khudii_media_metadata (url,title,alt_text,caption,tags,trashed) VALUES (?,?,?,?,?,?) ON DUPLICATE KEY UPDATE title=VALUES(title),alt_text=VALUES(alt_text),caption=VALUES(caption),tags=VALUES(tags),trashed=VALUES(trashed)',[url,title,alt,caption,tags,trashed]);
+      }else throw colErr;
+    }
     return res.json({success:true});
   }catch(e){console.error('[media update]',e?.code||e?.message);return res.status(e?.code==='ER_BAD_FIELD_ERROR'?503:422).json({success:false,message:e?.code==='ER_BAD_FIELD_ERROR'?'Apply the media database migration first.':e.message||'Unable to save media details'});}
+}
+function buildImageAltAndDescription(item){
+  const rawUrl=String(item?.url||'');
+  const rawName=String(item?.name||rawUrl.split('/').pop()||'image').split('?')[0];
+  const extMatch=rawName.match(/\.([a-zA-Z0-9]+)$/);
+  const ext=(extMatch?extMatch[1]:'image').toUpperCase();
+  const baseTitle=String(item?.title||'').trim()||rawName.replace(/\.[^.]+$/,'');
+  const cleaned=baseTitle
+    .replace(/^khudii[-_]?/i,'')
+    .replace(/\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi,'')
+    .replace(/\b\d{10,13}\b/g,'')
+    .replace(/[-_]+/g,' ')
+    .replace(/\s+/g,' ')
+    .trim();
+  const humanTitle=cleaned?cleaned.replace(/\b\w/g,c=>c.toUpperCase()):'Khudii Welfare Initiative';
+  const typeLabel=ext==='SVG'?'vector graphic':ext==='PNG'?'graphic':ext==='GIF'?'animation':ext==='WEBP'||ext==='AVIF'?'photo':'image';
+  const lower=(humanTitle+' '+rawUrl).toLowerCase();
+  const context=lower.includes('logo')?'brand logo':lower.includes('banner')||lower.includes('hero')||lower.includes('slider')?'featured banner':lower.includes('podcast')?'podcast episode visual':lower.includes('blog')?'article illustration':lower.includes('org')||lower.includes('partner')?'partner organization visual':'community welfare visual';
+  const altText=`${humanTitle} — Khudii ${context}`.slice(0,125);
+  const smartDescription=`${humanTitle} (${ext} ${typeLabel}) supporting Khudii Pakistan's digital welfare, donor transparency, and community impact programs.`.slice(0,500);
+  return {altText,smartDescription,imageType:ext};
+}
+export async function cmsGenerateMediaAltText(req,res){
+  try{
+    await init();
+    const list=Array.isArray(req.body?.items)?req.body.items:(req.body?.url?[req.body]:[]);
+    const imageOnly=list.filter(item=>{
+      const url=String(item?.url||item?.name||'').toLowerCase();
+      const mime=String(item?.mime_type||'').toLowerCase();
+      if(mime.startsWith('video/')||/\.(mp4|mov|webm|avi|mkv|pdf)(\?|$)/i.test(url))return false;
+      return mime.startsWith('image/')||/\.(png|jpe?g|webp|gif|avif|svg|ico)(\?|$)/i.test(url);
+    });
+    if(!imageOnly.length)return res.status(422).json({success:false,message:'No eligible image items provided (videos and non-images are skipped).'});
+    const save=req.body?.save!==false;
+    const updated=[];
+    for(const item of imageOnly.slice(0,250)){
+      const url=validMediaUrl(item.url);
+      const {altText,smartDescription,imageType}=buildImageAltAndDescription(item);
+      if(save){
+        try{
+          await sql.query('INSERT INTO khudii_media_metadata (url,title,alt_text,caption,smart_description,tags,trashed) VALUES (?,?,?,?,?,?,0) ON DUPLICATE KEY UPDATE alt_text=VALUES(alt_text),smart_description=VALUES(smart_description),caption=IF(caption IS NULL OR caption="",VALUES(caption),caption)',[url,cleanString(item.title||item.name||'',255),altText,smartDescription,smartDescription,cleanString(item.tags||'',500)]);
+        }catch(colErr){
+          if(colErr?.code==='ER_BAD_FIELD_ERROR'){
+            await sql.query('INSERT INTO khudii_media_metadata (url,title,alt_text,caption,tags,trashed) VALUES (?,?,?,?,?,0) ON DUPLICATE KEY UPDATE alt_text=VALUES(alt_text),caption=IF(caption IS NULL OR caption="",VALUES(caption),caption)',[url,cleanString(item.title||item.name||'',255),altText,smartDescription,cleanString(item.tags||'',500)]);
+          }else throw colErr;
+        }
+      }
+      updated.push({url,alt_text:altText,smart_description:smartDescription,imageType});
+    }
+    return res.json({success:true,count:updated.length,items:updated});
+  }catch(e){console.error('[media alt-text]',e?.message);return res.status(422).json({success:false,message:e.message||'Unable to generate alt text'});}
 }
 // Check actual image signatures to prevent uploading executable scripts under image extensions.
 function supportedImage(buffer,type){

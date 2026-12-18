@@ -159,8 +159,8 @@ export default function DashboardIndex() {
 
   return (
     <div className="space-y-7">
-      {/* Control Room Hero Banner (KingTravel Parity) */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-[#02236E] via-[#0b338c] to-[#1a49ad] p-6 text-white shadow-xl md:p-7 border border-blue-400/20">
+      {/* Control Room Hero Banner */}
+      <section className="relative overflow-hidden rounded-3xl bg-[#02236E] p-6 text-white shadow-xl md:p-7 border border-blue-400/20">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px] pointer-events-none" />
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
           <div>

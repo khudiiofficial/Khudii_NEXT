@@ -1,5 +1,3 @@
-import { SOUL_AT_PEACE_KIND, soulAtPeaceErrors, cleanSoulAtPeaceData } from '../../lib/soul-at-peace.js';
-
 export class CmsError extends Error {
   constructor(status, code, message, fields) {
     super(message);
@@ -83,15 +81,11 @@ export function validatePayload(resource, payload, mode='create') {
   }
   if(resource==='sections' && out.payload){
     const data=payload.payload?.data||payload.payload;
-    if(out.section_type===SOUL_AT_PEACE_KIND){
-      const errors=soulAtPeaceErrors(data);
-      if(Object.keys(errors).length)fail(422,'invalid_soul_at_peace',Object.values(errors)[0],errors);
-      out.payload=JSON.stringify({data:cleanSoulAtPeaceData(data)});
-    }
-    else if(data && typeof data==='object'){
+    if(data && typeof data==='object'){
       for(const key of ['image','buttonUrl'])if(data[key]){
         const raw=data[key];if(typeof raw!=='string'||!(raw.startsWith('/')&&!raw.startsWith('//')||safeExternal(raw)))fail(422,'invalid_section_link',`Invalid section ${key}`);
       }
+      if(data.bannerIds!==undefined&&data.bannerIds!==null){if(!Array.isArray(data.bannerIds)||data.bannerIds.length>500||data.bannerIds.some(v=>typeof v!=='number'||!Number.isSafeInteger(v)||v<1)||new Set(data.bannerIds).size!==data.bannerIds.length)fail(422,'invalid_banners','Choose unique valid banner IDs (maximum 500)');}
       if(data.items!==undefined){if(!Array.isArray(data.items)||data.items.length>100)fail(422,'invalid_items','Section items must be an array with at most 100 entries');
         for(const item of data.items){if(!item||typeof item!=='object')fail(422,'invalid_item','Section item must be an object');for(const key of ['url','image'])if(item[key]&&(typeof item[key]!=='string'||!(item[key].startsWith('/')&&!item[key].startsWith('//')||safeExternal(item[key]))))fail(422,'invalid_item_url',`Invalid item ${key}`);}
       }

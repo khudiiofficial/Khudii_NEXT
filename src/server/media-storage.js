@@ -1,5 +1,7 @@
-import ftp from 'basic-ftp';
+import { Client } from 'basic-ftp';
 import { Readable } from 'node:stream';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 const uploadDir = process.env.FTP_UPLOAD_DIR || '/media';
 const baseUrl = (process.env.FTP_BASE_URL || 'https://media.khudii.com').replace(/\/$/, '');
@@ -31,7 +33,7 @@ export function sanitizeUploadName(value) {
 }
 
 export async function writeUploadChunk({ fileName, buffer, offset, first }) {
-  const client = new ftp.Client(Number(process.env.FTP_TIMEOUT_MS || 300000));
+  const client = new Client(Number(process.env.FTP_TIMEOUT_MS || 300000));
   client.ftp.verbose = false;
   try {
     await client.access(config());
@@ -61,4 +63,23 @@ export async function writeUploadChunk({ fileName, buffer, offset, first }) {
   } finally {
     client.close();
   }
+}
+
+export async function writePublicUploadChunk({ fileName, buffer, offset, first }) {
+  const uploadsDir = path.join(process.cwd(), 'public', 'uploads');
+  await fs.mkdir(uploadsDir, { recursive: true });
+  const targetPath = path.join(uploadsDir, fileName);
+  if (!targetPath.startsWith(uploadsDir + path.sep)) {
+    throw new Error('Invalid public upload path');
+  }
+  if (first) {
+    await fs.writeFile(targetPath, buffer);
+    return buffer.length;
+  }
+  const stat = await fs.stat(targetPath).catch(() => null);
+  if (!stat) throw new Error('Upload session was not initialized');
+  if (stat.size === offset + buffer.length) return stat.size;
+  if (stat.size !== offset) throw new Error(`Upload offset mismatch: expected ${offset}, found ${stat.size}`);
+  await fs.appendFile(targetPath, buffer);
+  return offset + buffer.length;
 }

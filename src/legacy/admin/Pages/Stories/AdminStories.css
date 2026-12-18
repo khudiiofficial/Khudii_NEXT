@@ -79,7 +79,7 @@
 .stories-table table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 1240px;
+  min-width: 1280px;
 }
 
 .stories-table th {
@@ -173,7 +173,7 @@
 }
 
 .btn-view:hover {
-  background: #1d4ed8 !important;
+  background: #02236e !important;
   transform: translateY(-2px);
 }
 

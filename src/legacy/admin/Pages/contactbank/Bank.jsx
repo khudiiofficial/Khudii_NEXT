@@ -1,7 +1,6 @@
 import { adminConfirm } from '@/lib/admin-dialogs';
 import React, { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
-import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const APIPath = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
@@ -58,12 +57,13 @@ const BankDataManager = () => {
     }));
   };
 
-  const handleImageSelect = async (e) => {
+  const handleImageSelect = (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
-    if (!isSupportedImageFile(file)) {
-      alert('Use a PNG, JPG, JPEG, or WebP image.');
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      alert('Please select an image file (JPEG, PNG, etc.)');
       return;
     }
 
@@ -73,13 +73,14 @@ const BankDataManager = () => {
       return;
     }
 
-    try {
-      const base64String = await imageFileToDataUrl(file);
+    // Convert to base64
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const base64String = reader.result;
       setNewImageBase64(base64String);
       setImageChanged(true); // Mark image as changed
-    } catch (error) {
-      setError(error.message);
-    }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleRemoveImage = () => {
@@ -276,7 +277,7 @@ const BankDataManager = () => {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept={SUPPORTED_IMAGE_ACCEPT}
+                accept="image/*"
                 onChange={handleImageSelect}
                 className="cursor-pointer block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-100 file:text-[#02236E] hover:file:bg-blue-200"
               />

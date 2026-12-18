@@ -271,7 +271,7 @@ export default function PagesListPage() {
         <div>
           <div className="flex items-center gap-2">
             <Layers className="w-6 h-6 text-[#02236E]" />
-            <h1 className="text-2xl md:text-3xl font-semibold text-[#02236E] m-0">Pages Management</h1>
+            <h1 className="text-2xl md:text-3xl font-bold text-[#02236E] m-0">Pages Management</h1>
           </div>
           <p className="text-xs md:text-sm text-slate-500 mt-1 mb-0">
             Manage live website pages, titles, slugs, visual section builder, SEO and drag reordering.
@@ -429,7 +429,7 @@ export default function PagesListPage() {
                         <button
                           type="button"
                           onClick={() => handleCopyUrl(page.id, page.path || page.slug)}
-                          className="inline-flex items-center gap-1 text-[11px] text-[#02236E] transition-colors"
+                          className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-[#02236E] transition-colors"
                           title="Copy live URL"
                         >
                           {copiedId === page.id ? (
@@ -491,8 +491,8 @@ export default function PagesListPage() {
                           title="Open SEO Center"
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
                         >
-                          <Sliders size={14} />
-                          SEO
+                          <Sliders size={13} />
+                          SEO Center
                         </button>
 
                         {/* Duplicate */}
@@ -598,8 +598,8 @@ export default function PagesListPage() {
                         title="Open SEO Center"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-200 bg-emerald-50 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition-colors"
                       >
-                        <Sliders size={14} />
-                        SEO
+                        <Sliders size={13} />
+                        SEO Center
                       </button>
                     </div>
                   </td>

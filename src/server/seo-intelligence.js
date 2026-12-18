@@ -1,7 +1,7 @@
 import db from './admin-backend/Database/oldDB.js';
 import { CMS_PAGES } from '@/lib/cms-registry';
 import {getPublicSeoDefaults} from './public-seo-defaults.js';
-import { formatSeoTitle, formatSeoDescription } from '@/lib/seo.js';
+import { formatSeoTitle, formatSeoDescription, resolveAbsoluteUrl } from '@/lib/seo.js';
 
 const sql=db.promise();
 let initPromise;
@@ -497,11 +497,14 @@ export async function publicPageSeo(path){
 }
 export function pageSeoMetadata(row, fallbackTitle, path, settings={}){
   const origin=String(settings.canonical_domain||site()).replace(/\/+$/,'');
-  const image=row?.og_image||settings.og_image||'/Khudii.webp';
+  const image=resolveAbsoluteUrl(row?.og_image||settings.og_image||'/Khudii.webp', origin);
   const index=settings.allow_indexing!==false && !row?.noindex && path!=='/auth-callback';
   const title=formatSeoTitle(row?.meta_title||fallbackTitle);
   const description=formatSeoDescription(row?.meta_description||row?.description, fallbackTitle);
   const canonical=row?.canonical_url||`${origin}${path}`;
+  const twitterHandle=settings.twitter_handle
+    ? (String(settings.twitter_handle).startsWith('@') ? String(settings.twitter_handle) : `@${settings.twitter_handle}`)
+    : '@khudii';
   return {
     title,
     description,
@@ -509,14 +512,18 @@ export function pageSeoMetadata(row, fallbackTitle, path, settings={}){
     alternates:{canonical},
     robots:{index,follow:index&&!row?.robots_nofollow},
     openGraph:{
+      type:'website',
+      locale:'en_PK',
       title:formatSeoTitle(row?.og_title||row?.meta_title||fallbackTitle),
       description:formatSeoDescription(row?.og_description||row?.meta_description||description, fallbackTitle),
       url:canonical,
       siteName:'Khudii',
-      images:[image]
+      images:[{url:image,width:1200,height:630,alt:title}]
     },
     twitter:{
       card:row?.twitter_card||'summary_large_image',
+      site:twitterHandle,
+      creator:twitterHandle,
       title:formatSeoTitle(row?.og_title||row?.meta_title||fallbackTitle),
       description:formatSeoDescription(row?.og_description||row?.meta_description||description, fallbackTitle),
       images:[image]

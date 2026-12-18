@@ -1,5 +1,5 @@
 .event-admin {
-  max-width: 1240px;
+  max-width: 1280px;
   margin: 0 auto;
   padding: 20px;
 }
@@ -135,8 +135,8 @@
 }
 
 .file-input-label:hover {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: #02236e;
+  border-color: #02236e;
 }
 
 .file-name {

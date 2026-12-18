@@ -58,13 +58,17 @@ export async function exportLiveDatabase() {
       await connection.query('START TRANSACTION WITH CONSISTENT SNAPSHOT');
       yield 'SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS=0;\n';
       for(const table of await tableNames(connection)) {
-        yield `${await createSql(connection,table)};\n`;
+        yield `DROP TABLE IF EXISTS ${identifier(table)};\n${await createSql(connection,table)};\n`;
         const fields=await columns(connection,table);
         for(let offset=0;;) {
           const [rows]=await connection.query(`SELECT * FROM ${identifier(table)} LIMIT 150 OFFSET ?`,[offset]);
           if(!rows.length)break;
           for(const row of rows) {
-            const values=fields.map(column=>mysqlEscape.escape(row[column]));
+            const values=fields.map(column=>{
+              const v=row[column];
+              const normalized=(v!==null&&typeof v==='object'&&!(v instanceof Date)&&!Buffer.isBuffer(v))?JSON.stringify(v):v;
+              return mysqlEscape.escape(normalized);
+            });
             yield `INSERT INTO ${identifier(table)} (${fields.map(identifier).join(',')}) VALUES (${values.join(',')});\n`;
           }
           offset+=rows.length;

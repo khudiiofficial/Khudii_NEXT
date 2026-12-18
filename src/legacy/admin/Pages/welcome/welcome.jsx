@@ -163,7 +163,7 @@ const WelcomeAdmin = () => {
             <button
               type="submit"
               disabled={saving || loading}
-              className="cursor-pointer bg-[#02236E] btn hover:bg-[#1d4ed8] text-white"
+              className="cursor-pointer bg-[#02236E] btn hover:bg-[#02236e] text-white"
             >
               {saving ? 'Saving...' : 'Save Changes'}
             </button>

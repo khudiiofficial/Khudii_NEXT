@@ -7,7 +7,6 @@ import {
   showSuccessAlert,
   showWarning,
 } from '../../SwalPopupAlert/SwalPopupAlert';
-import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from '@/lib/image-optimization';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_BACKEND_PATH || '';
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
@@ -119,11 +118,21 @@ const CarouselAdmin = () => {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [hasPendingChanges]);
 
-  const fileToBase64 = (file) => imageFileToDataUrl(file);
+  const fileToBase64 = (file) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+    });
 
-  const validateImageFile = (file) => {
-    if (!file) return 'Please select an image.';
-    if (!isSupportedImageFile(file)) return `${file.name}: use PNG, JPG, JPEG, or WebP images.`;
+  const validateWebpFile = (file) => {
+    if (!file) return 'Please select a WEBP image.';
+
+    const isWebp =
+      file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp');
+
+    if (!isWebp) return `${file.name}: only WEBP images are allowed.`;
     if (file.size > MAX_FILE_SIZE) return `${file.name}: image size must be 5MB or less.`;
 
     return '';
@@ -146,7 +155,7 @@ const CarouselAdmin = () => {
       return;
     }
 
-    const firstError = selectedFiles.map(validateImageFile).find(Boolean);
+    const firstError = selectedFiles.map(validateWebpFile).find(Boolean);
     if (firstError) {
       showWarning(firstError);
       event.target.value = '';
@@ -276,7 +285,7 @@ const CarouselAdmin = () => {
 
   const handleEditFileSelect = (event) => {
     const file = event.target.files?.[0];
-    const errorMessage = validateImageFile(file);
+    const errorMessage = validateWebpFile(file);
 
     if (errorMessage) {
       showWarning(errorMessage);
@@ -850,7 +859,7 @@ const CarouselAdmin = () => {
             onChange={(event) =>
               handleUploadFileSelect(event, isMobile ? 'mobile' : 'desktop')
             }
-            accept={SUPPORTED_IMAGE_ACCEPT}
+            accept=".webp,image/webp"
             multiple
             className="file-input"
           />
@@ -1002,7 +1011,7 @@ const CarouselAdmin = () => {
                     id="editImageFile"
                     ref={editFileRef}
                     onChange={handleEditFileSelect}
-                    accept={SUPPORTED_IMAGE_ACCEPT}
+                    accept=".webp,image/webp"
                     className="file-input"
                   />
                   <small>Optional. Leave empty to keep the current image.</small>

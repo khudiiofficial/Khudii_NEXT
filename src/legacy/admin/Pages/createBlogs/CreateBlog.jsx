@@ -580,7 +580,6 @@ import { Trash2 } from 'lucide-react';
 import React, { useState } from "react";
 import axios from "axios";
 import { useNavigate } from '@/lib/router-compat';
-import { imageFileToDataUrl, isSupportedImageFile, SUPPORTED_IMAGE_ACCEPT } from "@/lib/image-optimization";
 const APIPath = (process.env.NEXT_PUBLIC_BACKEND_PATH || '');
 
 export default function CreateBlogPage() {
@@ -612,11 +611,12 @@ export default function CreateBlogPage() {
   const [errors, setErrors] = useState({});
 
   // Handle file upload for image
-  const handleImageChange = async (e) => {
+  const handleImageChange = (e) => {
     const file = e.target.files[0];
     if (file) {
-      if (!isSupportedImageFile(file)) {
-        setErrors(prev => ({ ...prev, image: "Use a PNG, JPG, JPEG, or WebP image" }));
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        setErrors(prev => ({ ...prev, image: "Please select a valid image file" }));
         return;
       }
 
@@ -626,16 +626,15 @@ export default function CreateBlogPage() {
         return;
       }
 
-      try {
-        const imageBase64 = await imageFileToDataUrl(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
         setForm(prev => ({
           ...prev,
-          image_base64: imageBase64
+          image_base64: reader.result
         }));
         setErrors(prev => ({ ...prev, image: "" }));
-      } catch (error) {
-        setErrors(prev => ({ ...prev, image: error.message }));
-      }
+      };
+      reader.readAsDataURL(file);
     }
   };
 
@@ -987,7 +986,7 @@ export default function CreateBlogPage() {
                 <input
                   type="file"
                   onChange={handleImageChange}
-                  accept={SUPPORTED_IMAGE_ACCEPT}
+                  accept="image/*"
                   className="cursor-pointer w-[25%] p-3 border border-gray-300 hover:bg-gray-400 rounded-lg"
                 />
                 {errors.image && <p className="text-red-600 text-sm mt-1">{errors.image}</p>}

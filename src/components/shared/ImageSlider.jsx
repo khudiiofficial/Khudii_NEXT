@@ -50,9 +50,13 @@ export default function ImageSlider({ slides = [], autoPlayInterval = 5000 }) {
             >
               <img
                 src={imageSrc}
-                alt={title || `Slide ${index + 1}`}
+                alt={title ? `${title} (Slide ${index + 1})` : `Khudii welfare spotlight slide ${index + 1}`}
                 className="w-full h-full object-cover object-center"
-                loading={index === 0 ? 'eager' : 'lazy'}
+                loading="eager"
+                fetchPriority={index === 0 ? 'high' : 'low'}
+                decoding={index === 0 ? 'sync' : 'async'}
+                width={1920}
+                height={450}
               />
               {/* Subtle gradient overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />

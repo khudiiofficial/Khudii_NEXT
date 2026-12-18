@@ -35,29 +35,34 @@
 
 
 import { useEffect } from 'react'
+import { formatSeoTitle, formatSeoDescription, resolveAbsoluteUrl } from '@/lib/seo'
 
 const SEO = ({ 
-  title = "Khudii - Digital Welfare Platform for Pakistan",
-  description = "Pakistan's largest digital platform for welfare organizations. Connecting donors, volunteers, and communities to create lasting change.",
+  title = "Khudii - Pakistan's Digital Welfare Platform",
+  description = "Pakistan's digital platform for welfare organizations connecting donors, volunteers, and communities.",
   keywords = "khudii, pakistan, welfare, charity, donors, volunteers, community support, education, health, orphanage",
   image = "/Khudii.webp",
   url = "https://www.khudii.com",
   type = "website"
 }) => {
   useEffect(() => {
-    // Update document title
-    document.title = title
+    const safeTitle = formatSeoTitle(title)
+    const safeDesc = formatSeoDescription(description, safeTitle)
+    const absImage = resolveAbsoluteUrl(image)
+    const safeUrl = url && /^https?:\/\//i.test(url)
+      ? url.replace(/^https?:\/\/khudii\.com/i, 'https://www.khudii.com')
+      : 'https://www.khudii.com'
+
+    document.title = safeTitle
     
-    // Update or create meta description
     let metaDesc = document.querySelector('meta[name="description"]')
     if (!metaDesc) {
       metaDesc = document.createElement('meta')
       metaDesc.name = 'description'
       document.head.appendChild(metaDesc)
     }
-    metaDesc.content = description
+    metaDesc.content = safeDesc
     
-    // Update or create meta keywords
     let metaKeywords = document.querySelector('meta[name="keywords"]')
     if (!metaKeywords) {
       metaKeywords = document.createElement('meta')
@@ -66,7 +71,6 @@ const SEO = ({
     }
     metaKeywords.content = keywords
     
-    // Update or create Open Graph tags
     const updateMetaProperty = (property, content) => {
       let meta = document.querySelector(`meta[property="${property}"]`)
       if (!meta) {
@@ -77,13 +81,12 @@ const SEO = ({
       meta.content = content
     }
     
-    updateMetaProperty('og:title', title)
-    updateMetaProperty('og:description', description)
-    updateMetaProperty('og:image', image)
-    updateMetaProperty('og:url', url)
+    updateMetaProperty('og:title', safeTitle)
+    updateMetaProperty('og:description', safeDesc)
+    updateMetaProperty('og:image', absImage)
+    updateMetaProperty('og:url', safeUrl)
     updateMetaProperty('og:type', type)
     
-    // Update or create Twitter tags
     const updateMetaName = (name, content) => {
       let meta = document.querySelector(`meta[name="${name}"]`)
       if (!meta) {
@@ -95,13 +98,13 @@ const SEO = ({
     }
     
     updateMetaName('twitter:card', 'summary_large_image')
-    updateMetaName('twitter:title', title)
-    updateMetaName('twitter:description', description)
-    updateMetaName('twitter:image', image)
+    updateMetaName('twitter:title', safeTitle)
+    updateMetaName('twitter:description', safeDesc)
+    updateMetaName('twitter:image', absImage)
     
   }, [title, description, keywords, image, url, type])
   
-  return null // This component doesn't render anything
+  return null
 }
 
 export default SEO

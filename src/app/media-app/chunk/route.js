@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
-import { mediaUrl, sanitizeUploadName, writeUploadChunk } from '@/server/media-storage';
+import { mediaUrl, sanitizeUploadName, writePublicUploadChunk, writeUploadChunk } from '@/server/media-storage';
+import { getPersistedStorageMode } from '@/server/media-storage-management';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -73,12 +74,12 @@ function isAllowedOrigin(request) {
 function authorizeAdmin(request) {
   const token = request.cookies.get('token')?.value || request.cookies.get('admin_token')?.value;
   const secret = process.env.JWT_SECRET;
-  if (!token || !secret) return true;
+  if (!token || !secret) return false;
   try {
     jwt.verify(token, secret);
     return true;
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -129,12 +130,20 @@ export async function POST(request) {
       return NextResponse.json({ success: false, message: 'Final chunk does not complete the declared file' }, { status: 400 });
     }
 
-    const bytesWritten = await writeUploadChunk({
-      fileName,
-      buffer,
-      offset,
-      first: index === 0,
-    });
+    const storageMode = await getPersistedStorageMode().catch(() => 'ftp');
+    const bytesWritten = storageMode === 'public'
+      ? await writePublicUploadChunk({
+          fileName,
+          buffer,
+          offset,
+          first: index === 0,
+        })
+      : await writeUploadChunk({
+          fileName,
+          buffer,
+          offset,
+          first: index === 0,
+        });
     const completed = index === total - 1;
     if (completed && bytesWritten !== declaredSize) {
       return NextResponse.json(
@@ -148,7 +157,7 @@ export async function POST(request) {
       completed,
       bytesWritten,
       fileName,
-      url: completed ? mediaUrl(fileName) : undefined,
+      url: completed ? (storageMode === 'public' ? `/uploads/${fileName}` : mediaUrl(fileName)) : undefined,
     });
   } catch (error) {
     console.error('Chunked FTP upload failed:', error);

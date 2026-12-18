@@ -615,7 +615,7 @@ const TopbarAdmin = () => {
   // Styles
   const styles = {
     admin: {
-      maxWidth: '1240px',
+      maxWidth: '1280px',
       margin: '0 auto',
       padding: '20px',
       fontFamily: 'Mulish, sans-serif',

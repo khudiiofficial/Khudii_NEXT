@@ -1,4 +1,4 @@
-import ftp from 'basic-ftp';
+import { Client } from 'basic-ftp';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import db from './admin-backend/Database/oldDB.js';
@@ -81,7 +81,7 @@ export async function testFtpMediaHandler(req, res) {
     });
   }
 
-  const client = new ftp.Client(10000);
+  const client = new Client(10000);
   client.ftp.verbose = false;
   try {
     await client.access({

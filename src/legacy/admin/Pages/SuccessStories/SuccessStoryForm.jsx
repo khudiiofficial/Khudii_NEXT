@@ -293,7 +293,7 @@ const SuccessStoryForm = ({ story, onSubmit, onCancel }) => {
                 onClick={() => setSeoCenterOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 transition"
               >
-                <Sliders size={14} />
+                <Sliders size={13} />
                 Open SEO Center
               </button>
               <AdminPublishSwitch checked={formData.is_published} onChange={v => setFormData(p => ({ ...p, is_published: v }))} label={formData.is_published ? 'Published' : 'Draft'} />
@@ -314,7 +314,7 @@ const SuccessStoryForm = ({ story, onSubmit, onCancel }) => {
           <button
             type="submit"
             disabled={loading}
-            className="btn min-h-10 bg-[#02236E] px-5 py-3 hover:bg-[#1d4ed8] text-white rounded-xl"
+            className="btn min-h-10 bg-[#02236E] px-5 py-3 hover:bg-[#02236e] text-white rounded-xl"
           >
             {loading && (
               <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">

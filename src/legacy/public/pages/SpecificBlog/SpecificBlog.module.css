@@ -150,6 +150,7 @@
     word-wrap: break-word;
   text-align: justify;     
   overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .introContent::before {
@@ -196,6 +197,7 @@
   word-wrap: break-word;
   text-align: justify;     
   overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 /* Bullet Styles */

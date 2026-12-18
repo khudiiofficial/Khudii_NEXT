@@ -19,7 +19,7 @@ import EmailLogsView from '@/components/admin/EmailLogsView';
 import ImageUploadWidget from '@/components/admin/ImageUploadWidget';
 import {
   Settings, Globe, Mail, Shield, ShieldAlert, User, Palette, Search, Eye, EyeOff, Database,
-  ChevronRight, Check, AlertCircle, RefreshCw, Save, Loader2, Sparkles, Send,
+  ChevronRight, Check, AlertCircle, RefreshCw, Save, Loader2, Sparkles, Send, Cookie,
 } from 'lucide-react';
 
 /* ─────────────────────────────────────────────
@@ -39,6 +39,7 @@ const TABS = [
   { id: 'users', label: 'Users', icon: User },
   { id: 'auth', label: 'Login Auth', icon: Shield },
   { id: 'popup', label: 'Disclaimer Popup', icon: AlertCircle },
+  { id: 'cookies', label: 'Cookies', icon: Cookie },
   { id: 'css', label: 'Global CSS', icon: Palette },
   { id: 'forms', label: 'Forms', icon: Settings },
   { id: 'email', label: 'Email / SMTP', icon: Mail },
@@ -720,6 +721,93 @@ function PopupTab({ popup, setPopup, onSave, saving }) {
   );
 }
 
+function CookiesTab({ cookies, setCookies, onSave, saving, dirty }) {
+  const isEnabled = cookies.enabled !== false;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 m-0 flex items-center gap-2">
+            <Cookie className="w-5 h-5 text-[#02236E]" /> Cookies Settings
+          </h2>
+          <p className="text-xs text-slate-500 m-0 mt-0.5">
+            Control whether the Privacy &amp; Cookie Preferences widget and footer trigger are active on the frontend.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={saving || !dirty}
+          className="bg-[#02236E] text-white px-6 py-2.5 rounded-full text-xs font-bold hover:bg-[#02236E]/90 transition-colors border-none cursor-pointer flex items-center gap-1.5 shadow-sm disabled:opacity-50 self-start sm:self-auto"
+        >
+          <Save className="w-3.5 h-3.5" />
+          <span>{saving ? 'Saving...' : 'Save Cookies Settings'}</span>
+        </button>
+      </div>
+
+      <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-xs flex flex-col gap-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-slate-50 border border-slate-100">
+          <div>
+            <div className="flex items-center gap-2.5 mb-1">
+              <span className="text-sm font-bold text-slate-900">Frontend Cookie Consent</span>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  isEnabled
+                    ? 'bg-emerald-100 text-emerald-700'
+                    : 'bg-slate-200 text-slate-600'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full ${isEnabled ? 'bg-emerald-600' : 'bg-slate-500'}`} />
+                {isEnabled ? 'Show & Active' : 'Hide & Disable'}
+              </span>
+            </div>
+            <div className="text-xs text-slate-500">
+              {isEnabled
+                ? 'The floating "Cookie options" pill, Privacy & Cookie Preferences modal, and footer link are visible and active on the frontend.'
+                : 'The floating "Cookie options" pill, Privacy & Cookie Preferences modal, and footer link are hidden and disabled on the frontend.'}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="inline-flex rounded-xl border border-slate-200 bg-white p-1 shadow-xs">
+              <button
+                type="button"
+                onClick={() => setCookies((prev) => ({ ...prev, enabled: true }))}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer border-0 ${
+                  isEnabled
+                    ? 'bg-[#02236E] text-white shadow-xs'
+                    : 'bg-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <Eye size={14} />
+                Show &amp; Active
+              </button>
+              <button
+                type="button"
+                onClick={() => setCookies((prev) => ({ ...prev, enabled: false }))}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-bold transition-all cursor-pointer border-0 ${
+                  !isEnabled
+                    ? 'bg-slate-800 text-white shadow-xs'
+                    : 'bg-transparent text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                <EyeOff size={14} />
+                Hide &amp; Disable
+              </button>
+            </div>
+            <Toggle
+              id="cookies-enabled"
+              checked={isEnabled}
+              onChange={(e) => setCookies((prev) => ({ ...prev, enabled: e.target.checked }))}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function CssTab({ css, setCss, onSave, saving, dirty }) {
   return (
     <div className="flex flex-col gap-6">
@@ -776,6 +864,7 @@ function SettingsPageInner() {
   const [seo, setSeoRaw] = useState({});
   const [forms, setFormsRaw] = useState({});
   const [popup, setPopupRaw] = useState({});
+  const [cookies, setCookiesRaw] = useState({ enabled: true });
   const [css, setCssRaw] = useState({});
   const [loginAuth, setLoginAuthRaw] = useState({
     backgroundImage: '',
@@ -861,6 +950,7 @@ function SettingsPageInner() {
   const setSiteIdentity = makeUpdater(setSiteIdentityRaw);
   const setShareData = makeUpdater(setShareDataRaw);
   const setAiChat = makeUpdater(setAiChatRaw);
+  const setCookies = makeUpdater(setCookiesRaw);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -933,6 +1023,7 @@ function SettingsPageInner() {
       if (json.ai_chat) {
         setAiChatRaw(json.ai_chat);
       }
+      setCookiesRaw(json.cookies ? { enabled: json.cookies.enabled !== false } : { enabled: true });
       setDirty(false);
     } catch (e) { setLoadError(e.message || 'Could not load settings'); }
     finally { setLoading(false); }
@@ -943,7 +1034,7 @@ function SettingsPageInner() {
   useEffect(() => { if (TABS.some(t => t.id === incomingTab) && !dirty) setTab(incomingTab); }, [incomingTab, dirty]);
   useEffect(() => { const guard = e => { if (dirty || siteDirty) { e.preventDefault(); settingsNotice('Unsaved changes', 'error', 'Save or reload before changing settings sections.'); } }; window.addEventListener('khudii:settings-change', guard); return () => window.removeEventListener('khudii:settings-change', guard); }, [dirty, siteDirty]);
 
-  const save = async () => {
+  const save = useCallback(async () => {
     if (!await confirmAction('Save settings?', 'Apply your changes to the Khudii configuration?', 'success', 'Save Changes')) return;
     setSaving(true); setSaved(false); setSaveError('');
     try {
@@ -983,6 +1074,7 @@ function SettingsPageInner() {
             site_identity: payloadSiteIdentity,
             share_tools: shareData,
             ai_chat: aiChat,
+            cookies,
           }),
         },
       );
@@ -1011,7 +1103,7 @@ function SettingsPageInner() {
       }
     } catch (e) { setSaveError(e.message); settingsNotice('Settings could not be saved', 'error', e.message); }
     finally { setSaving(false); }
-  };
+  }, [appearance, profile, siteIdentity, smtp, seo, forms, popup, cookies, css, loginAuth, shareData, aiChat]);
 
   useEffect(() => {
     const handler = e => {
@@ -1139,6 +1231,7 @@ function SettingsPageInner() {
         {tab === 'users' && <UserManagementTab />}
         {tab === 'auth' && <LoginAuthTab loginAuthData={loginAuth} setLoginAuthData={setLoginAuth} onSave={save} saving={saving} dirty={dirty} />}
         {tab === 'popup' && <PopupTab popup={popup} setPopup={setPopup} onSave={save} saving={saving} />}
+        {tab === 'cookies' && <CookiesTab cookies={cookies} setCookies={setCookies} onSave={save} saving={saving} dirty={dirty} />}
         {tab === 'css' && <CssTab css={css} setCss={setCss} onSave={save} saving={saving} dirty={dirty} />}
         {tab === 'forms' && <KhudiiFormsManagement forms={forms} setForms={setForms} onSave={save} saving={saving} dirty={dirty} />}
         {tab === 'db' && <KhudiiDatabaseSettings />}
