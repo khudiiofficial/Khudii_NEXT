@@ -259,12 +259,12 @@ const Blog = ({
             >
               <div className="relative">
 
-                <div className="aspect-video overflow-hidden rounded-2xl">
+                <div className="aspect-square overflow-hidden rounded-2xl">
                   <img
                     src={post.Image}
                     alt={post.Name}
-                    width={400}
-                    height={225}
+                    width={300}
+                    height={300}
                     decoding="async"
                     className="rounded-2xl w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
