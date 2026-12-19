@@ -756,10 +756,10 @@ export default function SeoCenterModal({
   return (
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-5 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200 overflow-hidden">
       <div className="bg-[#F8FAFC] w-full max-w-6xl h-[88vh] max-h-[850px] rounded-3xl shadow-2xl border border-slate-200 flex flex-col overflow-hidden text-[#02236E] my-auto">
-        {/* Header Bar matching Image 1 */}
+        {/* Header Bar */}
         <header className="bg-white border-b border-slate-200 px-6 py-3.5 flex items-center justify-between gap-4 shrink-0 shadow-xs">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#064E3B] to-[#d97706] flex items-center justify-center text-white shadow-md shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#02236E] to-[#1d4ed8] flex items-center justify-center text-white shadow-md shrink-0">
               <Sliders className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -813,7 +813,7 @@ export default function SeoCenterModal({
               type="button"
               onClick={handleSaveSeo}
               disabled={isSaving || isGeneratingAll}
-              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#064E3B] hover:bg-[#043d2e] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs border border-emerald-600/40 disabled:opacity-60"
+              className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-[#02236E] text-white text-xs font-bold transition-colors cursor-pointer shadow-xs border border-emerald-600/40 disabled:opacity-60"
             >
               {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               <span>Save All SEO</span>
@@ -832,7 +832,7 @@ export default function SeoCenterModal({
 
         {/* Toast Alert */}
         {saveToast && (
-          <div className="bg-[#064E3B] text-white text-xs font-bold px-6 py-2 flex items-center justify-between shrink-0">
+          <div className="bg-[#02236E] text-white text-xs font-bold px-6 py-2 flex items-center justify-between shrink-0">
             <span className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-300" /> {saveToast}
             </span>
@@ -855,12 +855,12 @@ export default function SeoCenterModal({
               onClick={() => scrollToSection('traditional', 'seo-sec-traditional')}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left border cursor-pointer ${
                 activeTab === 'traditional'
-                  ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                  ? 'bg-[#02236E] text-white border-[#02236E] shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100 border-slate-200'
               }`}
             >
               <div className="flex items-center gap-2 min-w-0">
-                <Search className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'traditional' ? 'text-white' : 'text-[#064E3B]'}`} />
+                <Search className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'traditional' ? 'text-white' : 'text-[#02236E]'}`} />
                 <span className="truncate">Traditional SEO</span>
               </div>
               <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
@@ -879,7 +879,7 @@ export default function SeoCenterModal({
               onClick={() => scrollToSection('alt', 'seo-sec-alt')}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left border cursor-pointer ${
                 activeTab === 'alt'
-                  ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                  ? 'bg-[#02236E] text-white border-[#02236E] shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100 border-slate-200'
               }`}
             >
@@ -903,7 +903,7 @@ export default function SeoCenterModal({
               onClick={() => scrollToSection('geo', 'seo-sec-geo')}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left border cursor-pointer ${
                 activeTab === 'geo'
-                  ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                  ? 'bg-[#02236E] text-white border-[#02236E] shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100 border-slate-200'
               }`}
             >
@@ -927,7 +927,7 @@ export default function SeoCenterModal({
               onClick={() => scrollToSection('aeo', 'seo-sec-aeo')}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left border cursor-pointer ${
                 activeTab === 'aeo'
-                  ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                  ? 'bg-[#02236E] text-white border-[#02236E] shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100 border-slate-200'
               }`}
             >
@@ -951,7 +951,7 @@ export default function SeoCenterModal({
               onClick={() => scrollToSection('schema', 'seo-sec-schema')}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left border cursor-pointer ${
                 activeTab === 'schema'
-                  ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                  ? 'bg-[#02236E] text-white border-[#02236E] shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100 border-slate-200'
               }`}
             >
@@ -975,7 +975,7 @@ export default function SeoCenterModal({
               onClick={() => scrollToSection('technical', 'seo-sec-technical')}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left border cursor-pointer ${
                 activeTab === 'technical'
-                  ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                  ? 'bg-[#02236E] text-white border-[#02236E] shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100 border-slate-200'
               }`}
             >
@@ -999,7 +999,7 @@ export default function SeoCenterModal({
               onClick={() => scrollToSection('score', 'seo-sec-score')}
               className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-bold transition-all text-left border cursor-pointer ${
                 activeTab === 'score'
-                  ? 'bg-[#064E3B] text-white border-[#064E3B] shadow-sm'
+                  ? 'bg-[#02236E] text-white border-[#02236E] shadow-sm'
                   : 'text-slate-700 hover:bg-slate-100 border-slate-200'
               }`}
             >
@@ -1022,7 +1022,7 @@ export default function SeoCenterModal({
           </aside>
 
           {/* Right Scrollable Content Panel */}
-          <main ref={mainRef} className="flex-1 p-6 space-y-6 overflow-y-auto bg-[#F8FAFC] scroll-smooth">
+          <main ref={mainRef} className="flex-1 p-6 space-y-6 min-h-0 overflow-y-auto overscroll-contain bg-[#F8FAFC] scroll-smooth">
             {/* 1. Meta Data Management */}
             <section id="seo-sec-traditional" className="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs space-y-4 scroll-mt-6">
               <div className="flex items-center justify-between gap-4 flex-wrap">
@@ -1036,7 +1036,7 @@ export default function SeoCenterModal({
                   type="button"
                   onClick={() => handleGenerateSection('traditional')}
                   disabled={generatingSection === 'traditional'}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#064E3B] hover:bg-[#043d2e] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#02236E] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
                 >
                   {generatingSection === 'traditional' ? (
                     <>
@@ -1084,7 +1084,7 @@ export default function SeoCenterModal({
                     value={metaTitle || ''}
                     onChange={(e) => setMetaTitle(e.target.value)}
                     placeholder="Enter SEO title..."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:bg-white transition-all font-medium"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#02236E] focus:bg-white transition-all font-medium"
                   />
                   <div className="flex justify-between text-[11px] text-slate-400 mt-1 px-1">
                     <span>Google Standard: 50 – 60 characters (safe limit before truncation)</span>
@@ -1119,7 +1119,7 @@ export default function SeoCenterModal({
                     value={metaDescription || ''}
                     onChange={(e) => setMetaDescription(e.target.value)}
                     placeholder="Enter meta description..."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:bg-white transition-all resize-y font-medium"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#02236E] focus:bg-white transition-all resize-y font-medium"
                   />
                   <div className="flex justify-between text-[11px] text-slate-400 mt-1 px-1">
                     <span>Google Standard: 120 – 160 characters (snippet visibility threshold)</span>
@@ -1131,7 +1131,7 @@ export default function SeoCenterModal({
                 <div>
                   <div className="flex justify-between items-center text-xs mb-1.5 flex-wrap gap-2">
                     <div className="flex items-center gap-2">
-                      <Tag className="w-3.5 h-3.5 text-[#064E3B]" />
+                      <Tag className="w-3.5 h-3.5 text-[#02236E]" />
                       <label className="font-bold text-[#02236E]">Meta Keywords</label>
                       <span className="text-[10px] text-slate-400 font-normal">(Target Search Queries &amp; Indexation Tags)</span>
                     </div>
@@ -1163,7 +1163,7 @@ export default function SeoCenterModal({
                       onChange={(e) => setKeywordInput(e.target.value)}
                       onKeyDown={handleKeywordKeyDown}
                       placeholder="Type keyword and press Enter or comma (e.g., Welfare, Education, Charity, Health)..."
-                      className="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:bg-white transition-all font-medium"
+                      className="flex-1 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#02236E] focus:bg-white transition-all font-medium"
                     />
                     <button
                       type="button"
@@ -1235,7 +1235,7 @@ export default function SeoCenterModal({
                     type="button"
                     onClick={() => handleGenerateSection('alt')}
                     disabled={generatingSection === 'alt'}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#064E3B] hover:bg-[#043d2e] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#02236E] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
                   >
                     {generatingSection === 'alt' ? (
                       <>
@@ -1296,7 +1296,7 @@ export default function SeoCenterModal({
                             if (idx === 0) setHeroAlt(e.target.value);
                           }}
                           placeholder="Descriptive alt text for accessibility and search..."
-                          className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#064E3B]"
+                          className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#02236E]"
                         />
                       </div>
                       <button
@@ -1326,7 +1326,7 @@ export default function SeoCenterModal({
                   type="button"
                   onClick={() => handleGenerateSection('geo')}
                   disabled={generatingSection === 'geo'}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#064E3B] hover:bg-[#043d2e] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#02236E] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
                 >
                   {generatingSection === 'geo' ? (
                     <>
@@ -1350,7 +1350,7 @@ export default function SeoCenterModal({
                     value={geoSummary || ''}
                     onChange={(e) => setGeoSummary(e.target.value)}
                     placeholder="Comprehensive AI-readable factual summary..."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:bg-white transition-all font-medium"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#02236E] focus:bg-white transition-all font-medium"
                   />
                 </div>
 
@@ -1361,7 +1361,7 @@ export default function SeoCenterModal({
                     value={geoClusters || ''}
                     onChange={(e) => setGeoClusters(e.target.value)}
                     placeholder="Topic clusters and entity tags..."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#064E3B] focus:bg-white transition-all font-medium"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#02236E] focus:bg-white transition-all font-medium"
                   />
                 </div>
               </div>
@@ -1388,7 +1388,7 @@ export default function SeoCenterModal({
                     type="button"
                     onClick={() => handleGenerateSection('aeo')}
                     disabled={generatingSection === 'aeo'}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#064E3B] hover:bg-[#043d2e] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#02236E] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
                   >
                     {generatingSection === 'aeo' ? (
                       <>
@@ -1423,7 +1423,7 @@ export default function SeoCenterModal({
                       setFaqs(parseFaqsFromString(e.target.value));
                     }}
                     placeholder="Q: Question\nA: Answer..."
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] font-mono focus:outline-none focus:ring-2 focus:ring-[#064E3B]"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] font-mono focus:outline-none focus:ring-2 focus:ring-[#02236E]"
                   />
                 </div>
               ) : (
@@ -1432,7 +1432,7 @@ export default function SeoCenterModal({
                   {faqs.map((faq, idx) => (
                     <div key={idx} className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
                       <div className="flex justify-between items-center">
-                        <span className="text-[11px] font-bold uppercase text-[#064E3B]">QUESTION #{idx + 1}</span>
+                        <span className="text-[11px] font-bold uppercase text-[#02236E]">QUESTION #{idx + 1}</span>
                         <button
                           type="button"
                           onClick={() => handleRemoveFaq(idx)}
@@ -1446,14 +1446,14 @@ export default function SeoCenterModal({
                         value={faq.question || ''}
                         onChange={(e) => handleFaqChange(idx, 'question', e.target.value)}
                         placeholder="Enter Question..."
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-[#02236E] font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B]"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-[#02236E] font-semibold focus:outline-none focus:ring-2 focus:ring-[#02236E]"
                       />
                       <textarea
                         rows={2}
                         value={faq.answer || ''}
                         onChange={(e) => handleFaqChange(idx, 'answer', e.target.value)}
                         placeholder="Enter Answer..."
-                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#064E3B]"
+                        className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-[#02236E] focus:outline-none focus:ring-2 focus:ring-[#02236E]"
                       />
                     </div>
                   ))}
@@ -1474,7 +1474,7 @@ export default function SeoCenterModal({
                   type="button"
                   onClick={() => handleGenerateSection('schema')}
                   disabled={generatingSection === 'schema'}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#064E3B] hover:bg-[#043d2e] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#02236E] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
                 >
                   {generatingSection === 'schema' ? (
                     <>
@@ -1496,7 +1496,7 @@ export default function SeoCenterModal({
                   <select
                     value={schemaType || 'WebPage'}
                     onChange={(e) => setSchemaType(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] font-semibold focus:outline-none focus:ring-2 focus:ring-[#064E3B]"
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-[#02236E] font-semibold focus:outline-none focus:ring-2 focus:ring-[#02236E]"
                   >
                     <option value="WebPage">WebPage</option>
                     <option value="Organization">Organization</option>
@@ -1518,7 +1518,7 @@ export default function SeoCenterModal({
                     rows={8}
                     value={jsonLdPayload || ''}
                     onChange={(e) => setJsonLdPayload(e.target.value)}
-                    className="w-full p-3 bg-[#02236E] text-emerald-400 font-mono text-xs rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#064E3B]"
+                    className="w-full p-3 bg-[#02236E] text-emerald-400 font-mono text-xs rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-[#02236E]"
                     spellCheck={false}
                   />
                 </div>
@@ -1538,7 +1538,7 @@ export default function SeoCenterModal({
                   type="button"
                   onClick={() => handleGenerateSection('technical')}
                   disabled={generatingSection === 'technical'}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#064E3B] hover:bg-[#043d2e] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#02236E] text-white text-xs font-bold shadow-sm transition-all cursor-pointer disabled:opacity-75"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                   <span>Generate Technical SEO</span>
@@ -1564,7 +1564,7 @@ export default function SeoCenterModal({
                       type="checkbox"
                       checked={Boolean(noIndex)}
                       onChange={(e) => setNoIndex(e.target.checked)}
-                      className="rounded border-slate-300 text-[#064E3B] focus:ring-[#064E3B] w-4 h-4"
+                      className="rounded border-slate-300 text-[#02236E] focus:ring-[#02236E] w-4 h-4"
                     />
                     <span>Prevent search engines from indexing (noindex)</span>
                   </label>
@@ -1649,7 +1649,7 @@ export default function SeoCenterModal({
               <div className="space-y-3">
                 <div className="flex justify-between items-center flex-wrap gap-2">
                   <div className="flex items-center gap-1.5 text-xs font-bold text-[#02236E]">
-                    <Search className="w-3.5 h-3.5 text-[#064E3B]" />
+                    <Search className="w-3.5 h-3.5 text-[#02236E]" />
                     <span>LIVE GOOGLE SEARCH RESULT SNIPPET PREVIEW</span>
                   </div>
                   <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg text-xs font-bold">
