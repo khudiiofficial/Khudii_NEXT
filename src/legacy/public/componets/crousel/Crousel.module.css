@@ -5,7 +5,7 @@
 }
 
 .carouselContainer {
-  height: 19rem; 
+  height: 16rem; 
   position: relative;
   overflow: hidden;
   cursor: pointer;
@@ -21,7 +21,7 @@
 .slide {
   position: absolute;
   top: 0;
-  height: 19rem;
+  height: 16rem;
   left: 0;
   right: 0;
   bottom: 0;
